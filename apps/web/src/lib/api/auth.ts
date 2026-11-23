@@ -15,5 +15,7 @@ export const authApi = {
   logout: () => apiFetch<void>("/auth/logout", { method: "POST" }),
 
   me: (signal?: AbortSignal) =>
-    apiFetch<AuthUser>("/auth/me", { signal, timeoutMs: 10_000 }),
+    apiFetch<AuthResponse>("/auth/me", { signal, timeoutMs: 10_000 }).then(
+      (response) => response.user,
+    ),
 };
