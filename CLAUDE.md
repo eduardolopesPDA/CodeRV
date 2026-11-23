@@ -4,7 +4,9 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar com código nes
 
 ## O que é este projeto
 
-CodeRV (nome interno `code-reviewer`) é um sistema de revisão de código que combina **análise estática** (ESLint/Ruff) com **análise por IA**. A IA usa o contexto do projeto (descrição, arquitetura, convenções) e as **regras de negócio** cadastradas pelo usuário como única fonte de verdade — ela não pode inventar regras nem reinterpretá-las, só comparar o código com o que foi cadastrado e pedir esclarecimento quando houver dúvida. Essa restrição molda o módulo de análise — ver "Pipeline de análise" abaixo.
+CodeRV (nome interno `code-reviewer`) é um revisor de código **simples**: o usuário cria projetos, cola um trecho de código, escolhe linguagem, profundidade e categorias e recebe achados com severidade, categoria, linha, descrição e sugestão. Combina **análise estática** (ESLint/Ruff) com **análise por IA**, e cada revisão fica salva no histórico do projeto.
+
+O projeto já teve regras de negócio, times, contexto permanente e esclarecimentos bloqueantes — tudo isso foi removido de propósito em 2026-11-23 (ver `NOTES.md`). Não reintroduzir sem pedido explícito.
 
 ## Comandos
 
@@ -22,47 +24,49 @@ npm run dev:web                   # frontend em http://localhost:5173
 Comandos por workspace (rodar dentro de `apps/api` ou `apps/web`, ou via `--workspace=`):
 - `npm run build` — `apps/api`: `tsc -p tsconfig.json`; `apps/web`: `tsc -b && vite build`
 - `apps/api`: `npm run prisma:generate`, `npm run prisma:migrate`
-- `apps/web`: `npm run preview`
+- `apps/web`: `npm run preview`, `npm run typecheck`
 
-Nenhum workspace tem script de lint ou de testes configurado — não assuma que `npm test`/`npm run lint` existem.
+Nenhum workspace tem script de lint ou de testes configurado — não assuma que `npm test`/`npm run lint` existem. Para validar mudanças, rode o `build` dos dois workspaces.
 
 `apps/api/.env` precisa ser criado a partir de `apps/api/.env.example`, preenchendo `DATABASE_URL`, `JWT_SECRET`, `WEB_ORIGIN` e `LLM_API_KEY` (chave gratuita da Groq, em console.groq.com). Nunca cole chaves de API no chat/código — edite o `.env` diretamente.
 
-**Cuidado conhecido**: reiniciar os servidores de dev várias vezes seguidas pode deixar processos `node.exe` "zumbis" presos em portas antigas (`EADDRINUSE` silencioso). Se a API ou o front parecerem estar rodando código antigo, mate os processos `node.exe` órfãos e suba tudo de novo.
+**Cuidados conhecidos**:
+- Reiniciar os servidores de dev várias vezes seguidas pode deixar processos `node.exe` "zumbis" presos em portas antigas (`EADDRINUSE` silencioso). Se a API ou o front parecerem estar rodando código antigo, mate os processos `node.exe` órfãos e suba tudo de novo.
+- No Windows, `prisma generate` falha com `EPERM` se uma API estiver rodando (ela segura o engine do Prisma). Pare a API antes.
+- `prisma migrate dev` não roda em terminal não interativo; nesse caso gere o SQL com `prisma migrate diff`, salve em `prisma/migrations/<timestamp>_<nome>/migration.sql` e aplique com `prisma migrate deploy`. Revise o SQL gerado: colunas `NOT NULL` novas em tabelas com dados precisam de backfill escrito à mão.
 
 ## Arquitetura
 
-Monorepo via npm workspaces: `apps/api` (Express + TypeScript), `apps/web` (React + Vite + Tailwind), `packages/shared` (tipos compartilhados entre os dois, importado como `@code-reviewer/shared`).
+Monorepo via npm workspaces: `apps/api` (Express + TypeScript) e `apps/web` (React + Vite + Tailwind). Não há pacote de tipos compartilhados — cada app mantém os seus (`apps/web/src/lib/api/types.ts`).
 
 ### Módulos do backend (`apps/api/src/modules/*`)
 
-Cada módulo segue o par `*.routes.ts` + `*.service.ts` (routes cuidam de HTTP/validação, services concentram a lógica). Módulos: `auth`, `teams`, `projects`, `rules`, `context`, `analysis`. Infra transversal fica em `apps/api/src/infra` (`error-handler.ts` — handler global via `express-async-errors`; `prisma/client.ts`).
+Cada módulo segue o par `*.routes.ts` + `*.service.ts` (routes cuidam de HTTP/validação com Zod, services concentram a lógica). Módulos: `auth`, `projects`, `analysis`. Infra transversal fica em `apps/api/src/infra` (`error-handler.ts` — handler global via `express-async-errors`; `prisma/client.ts`).
 
-- **auth**: registro/login/logout/me. Senha com bcrypt; JWT guardado em **cookie httpOnly** (não em localStorage — foi uma migração deliberada por segurança, não reverter).
-- **teams**: todo `Project` pertence a um `Team`; usuários entram via `TeamMember` com role `OWNER`/`MEMBER`. Todo novo usuário já ganha um time pessoal automaticamente no registro.
-- **rules**: regras de negócio são versionadas e nunca editadas in-place — `Rule` → `RuleVersion` (único em `[ruleId, version]`). Uma `RuleVersion` pode ser global ou ter escopo por glob pattern (campo `scope`, comparado com `minimatch`).
-- **context**: registros de `ContextEntry` são contexto permanente confirmado a partir de respostas de esclarecimento; cada um pode ser rastreado até o `Finding` que o originou (`sourceFindingId`).
-- **analysis**: o módulo central de orquestração (ver abaixo).
+- **auth**: registro/login/logout/me. Senha com bcrypt; JWT guardado em **cookie httpOnly** (não em localStorage — foi uma migração deliberada por segurança, não reverter). `GET /auth/me` responde `{ user }`.
+- **projects**: projetos pertencem direto a um usuário (`Project.userId`). Só têm `name` e `description`.
+- **analysis**: orquestra a revisão (ver abaixo).
 
 ### Pipeline de análise (`apps/api/src/modules/analysis`)
 
-Uma execução de `Analysis` combina um analisador estático plugável com um revisor de IA e depois concilia os dois:
-
-- `analyzers/analyzer.interface.ts` define o contrato `Analyzer`; `eslint.analyzer.ts` (JS/TS, via a própria API do ESLint) e `ruff.analyzer.ts` (Python, via subprocess) o implementam. Analisadores devem degradar graciosamente se a ferramenta/binário não estiver instalado — não transformar isso em falha dura.
-- `ai/` contém a integração com a Groq: `llm-client.ts`, `prompt.ts` (monta o contexto do projeto + regras ativas), `schema.ts` (JSON Schema estrito validado na resposta do modelo), `ai-analyzer.ts`.
-- `sanitize-ai-finding.ts` filtra de forma determinística achados de IA que duplicam achados da análise estática e valida o `ruleIdentifier` da IA contra as regras reais cadastradas — a IA não pode referenciar uma regra que não existe. Esse filtro é a correção determinística para a tendência conhecida do LLM de duplicar achados ou errar a escala de `confidence` (0–100); essa inconsistência vem do modelo gratuito da Groq e não tem solução 100% garantida só via prompt.
-- `rules-resolver.ts` resolve quais `RuleVersion`s se aplicam a uma análise (globais + com escopo por glob), e toda `Analysis` registra exatamente quais `RuleVersion`s estavam em vigor via `AnalysisRuleVersion` (mantendo o histórico de regras reproduzível mesmo depois que as regras mudam).
-- `blocking.ts` implementa a regra de interatividade: um `Finding` com severidade `ALTA` e uma dúvida em aberto (`needsClarification`) define `isBlocking = true` e trava a análise até ser respondido (`clarification.service.ts`). Achados não bloqueantes não travam nada.
+- `analyzers/analyzer.interface.ts` define o contrato `Analyzer`; `eslint.analyzer.ts` (só `javascript`, via a própria API do ESLint) e `ruff.analyzer.ts` (`python`, via subprocess) o implementam e devolvem `line` numérico. Analisadores devem degradar graciosamente se a ferramenta/binário não estiver instalado — não transformar isso em falha dura.
+- `ai/` contém a integração com a Groq: `llm-client.ts`, `prompt.ts` (revisor genérico; numera as linhas do código e pede pt-BR), `schema.ts` (JSON Schema estrito validado na resposta do modelo: `category`, `severity`, `line`, `description`, `suggestion`), `ai-analyzer.ts`.
+- `dedupe-ai-findings.ts` descarta de forma determinística achados da IA com a mesma **linha e categoria** de um achado estático — o modelo gratuito às vezes ignora a instrução de não duplicar, e isso não tem solução 100% garantida só via prompt.
+- Linguagens aceitas: lista fixa em `analysis.routes.ts`, espelhada em `LANGUAGES` (`apps/web/src/lib/labels.ts`) — mantenha as duas em sincronia.
 - Limites de segurança importantes de preservar ao mexer nesse módulo: limite de 50 mil caracteres no código enviado, rate limiting nos endpoints de IA (15 requisições / 15 min por usuário), timeout de 60s na chamada à LLM.
 
 ### Modelo de dados
 
-Ver `apps/api/prisma/schema.prisma`. Relações principais: `Team` → `Project` → (`Rule` → `RuleVersion`, `Analysis` → `Finding` → `Clarification`, `ContextEntry`). `Finding.source` distingue `STATIC_ANALYSIS` de `AI`. IDOR é uma preocupação recorrente nesse schema (ex.: um `Finding` precisa pertencer à `Analysis` informada em requisições de clarify/dispute, e `ContextEntry.sourceFindingId` precisa pertencer ao mesmo projeto) — isso já foi corrigido antes e deve ser revisado novamente em qualquer novo endpoint que toque findings/analyses entre projetos.
+Ver `apps/api/prisma/schema.prisma`. Relações: `User` → `Project` → `Analysis` → `Finding`. `Finding.source` distingue `STATIC_ANALYSIS` de `AI`; `Finding.line` é `null` quando o achado vale para o arquivo todo.
+
+IDOR é a preocupação recorrente: todo endpoint que toca projetos/análises precisa filtrar pelo dono na própria consulta (`getUserProject(id, userId)`, `getUserAnalysis(id, userId)`), respondendo 404 — e não 403 — para recursos de outro usuário.
 
 ### Frontend (`apps/web/src`)
 
-Estrutura por feature em `src/features/{auth,projects,rules,editor,analysis}`, mais `src/components` e `src/lib/api-client` compartilhados. Estado de autenticação vive no `AuthContext`, que checa a sessão via `GET /auth/me` no boot (baseado em cookie, sem tokens em storage acessível por JS). Edição de código usa Monaco (`@monaco-editor/react`).
+Estrutura por feature em `src/features/{auth,projects,analysis}`, mais `src/components` e `src/lib/api` compartilhados. Estado de autenticação vive no `AuthContext`, que checa a sessão via `GET /auth/me` no boot (baseado em cookie, sem tokens em storage acessível por JS). Edição de código usa Monaco (`@monaco-editor/react`); sem `onChange`, o `CodeEditor` fica somente leitura.
 
-Linguagem visual: paleta inspirada na McLaren F1 — preto (`carbon`) como fundo do app inteiro, laranja "papaya" como cor de destaque/botões, cards brancos "flutuando" por cima. Sem iconografia/copy temática de corrida, só a paleta de cores. Componentes reutilizáveis: `Button` (formato pílula, baseado em variantes) e `Card` (polimórfico via prop `as` — cuidado ao combinar com `<li>`/`<details>` para não gerar HTML inválido).
+Rotas do projeto: `revisao` (editor + resultado da rodada atual), `historico` (lista vinda de `GET /projects/:id/analyses`) e `historico/:analysisId` (código salvo + achados). Só o rascunho do editor fica em `localStorage`.
+
+Linguagem visual: paleta inspirada na McLaren F1 — preto (`carbon`) como fundo do app inteiro, laranja "papaya" como cor de destaque/botões. Sem iconografia/copy temática de corrida, só a paleta de cores. Componentes reutilizáveis: `Button` (formato pílula, baseado em variantes; use `buttonVariants()` para estilizar um `<Link>` em vez de aninhar `<button>` dentro de `<a>`) e `Surface`/`Panel` (`src/components/ui/Surface.tsx`, superfícies escuras com borda; renderizam sempre `<div>`, então não use dentro de `<ul>` no lugar de `<li>`).
 
 Mais decisões de arquitetura e histórico de sessões: ver `NOTES.md`.
