@@ -10,7 +10,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@code-reviewer/shared": "*",
     "@monaco-editor/react": "^4.6.0",
     "@tanstack/react-query": "^5.104.2",
     "clsx": "^2.1.1",
