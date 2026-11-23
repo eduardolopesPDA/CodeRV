@@ -34,25 +34,18 @@ export async function createAnalysis(
 
   const staticFindingsData = staticFindings.map((finding) => ({
     category: finding.category,
-    classification: "tecnico",
-    location: finding.location,
-    description: finding.description,
-    evidence: finding.evidence,
     severity: finding.severity,
-    confidence: 100,
-    suggestion: null,
+    line: finding.line,
+    description: finding.description,
     source: "STATIC_ANALYSIS" as const,
     metadata: { ruleId: finding.ruleId },
   }));
 
   const aiFindingsData = filterDuplicateAiFindings(aiFindings, staticFindings).map((finding) => ({
     category: finding.category,
-    classification: finding.classification,
-    location: finding.location,
-    description: finding.description,
-    evidence: finding.evidence,
     severity: finding.severity,
-    confidence: finding.confidence,
+    line: finding.line,
+    description: finding.description,
     suggestion: finding.suggestion ?? null,
     source: "AI" as const,
   }));

@@ -41,7 +41,7 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
       const severityDiff =
         SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity);
       if (severityDiff !== 0) return severityDiff;
-      return b.confidence - a.confidence;
+      return (a.line ?? 0) - (b.line ?? 0);
     });
   }, [analysis.findings, severities, sources]);
 

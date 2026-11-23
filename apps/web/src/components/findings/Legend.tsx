@@ -27,21 +27,6 @@ export function Legend({ className }: { className?: string }) {
           </dd>
         </div>
         <div>
-          <dt className="font-semibold text-ink">Classificação</dt>
-          <dd className="mt-1 leading-relaxed text-muted">
-            <strong>Técnico</strong> é um problema objetivo de implementação,{" "}
-            <strong>estilo</strong> é forma e consistência, e{" "}
-            <strong>sugestão</strong> é uma melhoria opcional.
-          </dd>
-        </div>
-        <div>
-          <dt className="font-semibold text-ink">Confiança</dt>
-          <dd className="mt-1 leading-relaxed text-muted">
-            Estimativa da IA (0–100%) de quão certo ela está daquele achado.
-            Análise estática entra sempre com 100%.
-          </dd>
-        </div>
-        <div>
           <dt className="font-semibold text-ink">Origem</dt>
           <dd className="mt-1 leading-relaxed text-muted">
             <strong>Lint</strong> vem do ESLint ou Ruff. <strong>IA</strong>{" "}

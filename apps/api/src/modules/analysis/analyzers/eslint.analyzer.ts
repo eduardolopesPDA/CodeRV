@@ -40,9 +40,8 @@ export class EslintAnalyzer implements Analyzer {
         const category = RULE_META_TYPE_TO_CATEGORY[meta?.type ?? "suggestion"];
 
         return {
-          location: `linha ${message.line}, coluna ${message.column}`,
+          line: message.line,
           description: message.message,
-          evidence: `Regra ESLint "${ruleId}" na linha ${message.line}.`,
           ruleId,
           category,
           severity: message.severity === 2 ? "ALTA" : "MEDIA",

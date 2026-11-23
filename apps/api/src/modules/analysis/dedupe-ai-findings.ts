@@ -1,36 +1,25 @@
 import type { AiFinding } from "./ai/schema";
 import type { StaticFinding } from "./analyzers/analyzer.interface";
 
-function extractLineNumber(location: string): number | null {
-  const match = location.match(/(?:linha|line)s?\s*(\d+)/i);
-  return match ? Number(match[1]) : null;
-}
-
-const DEDUPABLE_CLASSIFICATIONS = new Set(["tecnico", "estilo"]);
+const key = (line: number, category: string) => `${line}:${category}`;
 
 // O modelo às vezes ignora a instrução de não duplicar achados da análise
 // estática (observado de forma inconsistente entre chamadas). Como isso não
 // pode ser garantido só por prompt, filtramos de forma determinística aqui:
-// um achado de IA técnico/de estilo na mesma linha de um achado estático
-// quase sempre é o mesmo problema relatado duas vezes.
+// um achado de IA na mesma linha e na mesma categoria de um achado estático
+// quase sempre é o mesmo problema relatado duas vezes. Achados de outra
+// categoria na mesma linha (ex.: segurança onde o linter só viu estilo) ficam.
 export function filterDuplicateAiFindings(
   aiFindings: AiFinding[],
   staticFindings: StaticFinding[]
 ): AiFinding[] {
-  const staticLines = new Set(
-    staticFindings
-      .map((f) => extractLineNumber(f.location))
-      .filter((line): line is number => line !== null)
-  );
+  const staticKeys = new Set(staticFindings.map((f) => key(f.line, f.category)));
 
   return aiFindings.filter((finding) => {
-    if (!DEDUPABLE_CLASSIFICATIONS.has(finding.classification)) return true;
-
-    const line = extractLineNumber(finding.location);
-    if (line === null || !staticLines.has(line)) return true;
+    if (finding.line === null || !staticKeys.has(key(finding.line, finding.category))) return true;
 
     console.warn(
-      `Achado de IA ignorado por parecer duplicata de um achado estático na mesma linha (${finding.location}): "${finding.description}"`
+      `Achado de IA ignorado por parecer duplicata de um achado estático (linha ${finding.line}, ${finding.category}): "${finding.description}"`
     );
     return false;
   });

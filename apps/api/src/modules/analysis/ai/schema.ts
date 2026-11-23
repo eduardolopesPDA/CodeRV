@@ -8,12 +8,14 @@ const nullableString = z
 
 export const aiFindingSchema = z.object({
   category: z.enum(["bugs", "seguranca", "performance", "legibilidade", "boas_praticas"]),
-  classification: z.enum(["tecnico", "estilo", "sugestao"]),
-  location: z.string(),
-  description: z.string(),
-  evidence: z.string(),
   severity: z.enum(["BAIXA", "MEDIA", "ALTA"]),
-  confidence: z.number().min(0).max(100),
+  // Linha inválida (0 ou negativa) vira "arquivo todo" em vez de derrubar a análise.
+  line: z
+    .number()
+    .int()
+    .nullable()
+    .transform((line) => (line !== null && line > 0 ? line : null)),
+  description: z.string(),
   suggestion: nullableString,
 });
 
@@ -41,27 +43,12 @@ export const AI_ANALYSIS_JSON_SCHEMA = {
               type: "string",
               enum: ["bugs", "seguranca", "performance", "legibilidade", "boas_praticas"],
             },
-            classification: {
-              type: "string",
-              enum: ["tecnico", "estilo", "sugestao"],
-            },
-            location: { type: "string" },
-            description: { type: "string" },
-            evidence: { type: "string" },
             severity: { type: "string", enum: ["BAIXA", "MEDIA", "ALTA"] },
-            confidence: { type: "integer", minimum: 0, maximum: 100 },
+            line: { type: ["integer", "null"] },
+            description: { type: "string" },
             suggestion: { type: ["string", "null"] },
           },
-          required: [
-            "category",
-            "classification",
-            "location",
-            "description",
-            "evidence",
-            "severity",
-            "confidence",
-            "suggestion",
-          ],
+          required: ["category", "severity", "line", "description", "suggestion"],
           additionalProperties: false,
         },
       },

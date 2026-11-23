@@ -1,15 +1,7 @@
 import { Bot, Terminal } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import {
-  CLASSIFICATION_LABELS,
-  SEVERITY_CLASSES,
-  SEVERITY_LABELS,
-} from "@/lib/labels";
-import type {
-  FindingClassification,
-  FindingSource,
-  Severity,
-} from "@/lib/api/types";
+import { SEVERITY_CLASSES, SEVERITY_LABELS } from "@/lib/labels";
+import type { FindingSource, Severity } from "@/lib/api/types";
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
   const classes = SEVERITY_CLASSES[severity];
@@ -48,12 +40,4 @@ export function SourceBadge({ source }: { source: FindingSource }) {
       Lint
     </Badge>
   );
-}
-
-export function ClassificationBadge({
-  classification,
-}: {
-  classification: FindingClassification;
-}) {
-  return <Badge>{CLASSIFICATION_LABELS[classification]}</Badge>;
 }

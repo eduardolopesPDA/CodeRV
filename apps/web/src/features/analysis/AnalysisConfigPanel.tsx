@@ -63,7 +63,7 @@ export function AnalysisConfigPanel({
           Configuração da análise
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-subtle">
-          JavaScript, TypeScript e Python também passam por linter.
+          JavaScript e Python também passam por linter.
         </p>
       </div>
 

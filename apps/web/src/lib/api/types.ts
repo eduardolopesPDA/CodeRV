@@ -1,7 +1,6 @@
 export type Depth = "RAPIDA" | "PADRAO" | "DETALHADA";
 export type Severity = "BAIXA" | "MEDIA" | "ALTA";
 export type FindingSource = "STATIC_ANALYSIS" | "AI";
-export type FindingClassification = "tecnico" | "estilo" | "sugestao";
 export type AnalysisCategory =
   | "bugs"
   | "seguranca"
@@ -43,12 +42,9 @@ export interface Finding {
   id: string;
   analysisId: string;
   category: string;
-  classification: FindingClassification;
-  location: string;
-  description: string;
-  evidence: string;
   severity: Severity;
-  confidence: number;
+  line: number | null;
+  description: string;
   suggestion: string | null;
   source: FindingSource;
   metadata: { ruleId?: string } | null;

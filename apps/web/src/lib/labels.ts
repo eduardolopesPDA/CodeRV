@@ -1,7 +1,6 @@
 import type {
   AnalysisCategory,
   Depth,
-  FindingClassification,
   FindingSource,
   Severity,
 } from "./api/types";
@@ -20,21 +19,6 @@ export const CATEGORY_HINTS: Record<AnalysisCategory, string> = {
   performance: "Custos desnecessários, complexidade, I/O",
   legibilidade: "Nomes, estrutura e clareza do código",
   boas_praticas: "Convenções, idiomatismo e manutenibilidade",
-};
-
-export const CLASSIFICATION_LABELS: Record<FindingClassification, string> = {
-  tecnico: "Técnico",
-  estilo: "Estilo",
-  sugestao: "Sugestão",
-};
-
-export const CLASSIFICATION_DESCRIPTIONS: Record<
-  FindingClassification,
-  string
-> = {
-  tecnico: "Problema objetivo de implementação.",
-  estilo: "Questão de forma e consistência do código.",
-  sugestao: "Recomendação opcional, sem impacto direto em correção.",
 };
 
 export const DEPTH_LABELS: Record<Depth, string> = {

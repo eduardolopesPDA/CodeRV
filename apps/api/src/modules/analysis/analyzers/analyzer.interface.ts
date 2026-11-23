@@ -6,9 +6,8 @@ export type AnalysisCategory =
   | "boas_praticas";
 
 export interface StaticFinding {
-  location: string;
+  line: number;
   description: string;
-  evidence: string;
   ruleId: string;
   category: AnalysisCategory;
   severity: "BAIXA" | "MEDIA" | "ALTA";

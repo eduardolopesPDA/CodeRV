@@ -56,17 +56,14 @@ model Analysis {
 }
 
 model Finding {
-  id             String        @id @default(uuid())
-  analysisId     String
-  category       String
-  classification String
-  location       String
-  description    String
-  evidence       String
-  severity       Severity
-  confidence     Int
-  suggestion     String?
-  source         FindingSource
-  metadata       Json?
-  analysis       Analysis      @relation(fields: [analysisId], references: [id])
+  id          String        @id @default(uuid())
+  analysisId  String
+  category    String
+  severity    Severity
+  line        Int?
+  description String
+  suggestion  String?
+  source      FindingSource
+  metadata    Json?
+  analysis    Analysis      @relation(fields: [analysisId], references: [id])
 }

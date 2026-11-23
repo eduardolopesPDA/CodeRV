@@ -59,9 +59,8 @@ export class RuffAnalyzer implements Analyzer {
     }
 
     return messages.map((message) => ({
-      location: `linha ${message.location.row}, coluna ${message.location.column}`,
+      line: message.location.row,
       description: message.message,
-      evidence: `Regra Ruff "${message.code ?? "desconhecida"}" na linha ${message.location.row}.`,
       ruleId: message.code ?? "unknown",
       category: categoryForRuffCode(message.code),
       severity: message.code?.startsWith("S") ? "ALTA" : "MEDIA",
