@@ -2,7 +2,6 @@ import { prisma } from "../../infra/prisma/client";
 import { runAiAnalysis, LlmCaller } from "./ai/ai-analyzer";
 import { getAnalyzerForLanguage } from "./analyzers";
 import type { StaticFinding } from "./analyzers/analyzer.interface";
-import { isBlockingFinding } from "./blocking";
 import { resolveApplicableRules } from "./rules-resolver";
 import { filterDuplicateAiFindings, sanitizeAiFinding } from "./sanitize-ai-finding";
 
@@ -71,8 +70,6 @@ export async function createAnalysis(
     suggestion: null,
     source: "STATIC_ANALYSIS" as const,
     metadata: { ruleId: finding.ruleId },
-    isBlocking: false,
-    clarificationQuestion: undefined as string | undefined,
   }));
 
   const validRuleIdentifiers = new Set(resolvedRules.map((rule) => rule.identifier));
@@ -92,8 +89,6 @@ export async function createAnalysis(
     suggestion: finding.suggestion ?? null,
     source: "AI" as const,
     metadata: finding.ruleIdentifier ? { ruleIdentifier: finding.ruleIdentifier } : undefined,
-    isBlocking: isBlockingFinding(finding.severity, finding.needsClarification),
-    clarificationQuestion: finding.needsClarification ? finding.clarificationQuestion : undefined,
   }));
 
   const analysis = await prisma.analysis.create({
@@ -107,15 +102,10 @@ export async function createAnalysis(
         create: resolvedRules.map((rule) => ({ ruleVersionId: rule.ruleVersionId })),
       },
       findings: {
-        create: [...staticFindingsData, ...aiFindingsData].map(({ clarificationQuestion, ...rest }) => ({
-          ...rest,
-          clarifications: clarificationQuestion
-            ? { create: [{ question: clarificationQuestion }] }
-            : undefined,
-        })),
+        create: [...staticFindingsData, ...aiFindingsData],
       },
     },
-    include: { findings: { include: { clarifications: true } } },
+    include: { findings: true },
   });
 
   return withCategoriesWithNoFindings(analysis);
@@ -134,7 +124,7 @@ function withCategoriesWithNoFindings<
 export async function getAnalysisById(analysisId: string) {
   const analysis = await prisma.analysis.findUnique({
     where: { id: analysisId },
-    include: { findings: { include: { clarifications: true } } },
+    include: { findings: true },
   });
   if (!analysis) return null;
   return withCategoriesWithNoFindings(analysis);

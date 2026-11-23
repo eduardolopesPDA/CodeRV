@@ -127,16 +127,6 @@ export interface ContextEntry {
   createdAt: string;
 }
 
-export interface Clarification {
-  id: string;
-  findingId: string;
-  question: string;
-  answer: string | null;
-  appliedToContext: boolean;
-  answeredAt: string | null;
-  createdAt: string;
-}
-
 export interface Finding {
   id: string;
   analysisId: string;
@@ -150,8 +140,6 @@ export interface Finding {
   suggestion: string | null;
   source: FindingSource;
   metadata: { ruleId?: string; ruleIdentifier?: string } | null;
-  isBlocking: boolean;
-  clarifications: Clarification[];
 }
 
 export interface Analysis {

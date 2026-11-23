@@ -6,12 +6,6 @@ const nullableString = z
   .optional()
   .transform((v) => v ?? undefined);
 
-const nullableBoolean = z
-  .boolean()
-  .nullable()
-  .optional()
-  .transform((v) => v ?? undefined);
-
 export const aiFindingSchema = z.object({
   category: z.enum(["bugs", "seguranca", "performance", "legibilidade", "boas_praticas"]),
   classification: z.enum(["tecnico", "regra_negocio", "estilo", "sugestao"]),
@@ -22,8 +16,6 @@ export const aiFindingSchema = z.object({
   confidence: z.number().min(0).max(100),
   suggestion: nullableString,
   ruleIdentifier: nullableString,
-  needsClarification: nullableBoolean,
-  clarificationQuestion: nullableString,
 });
 
 export const aiAnalysisResponseSchema = z.object({
@@ -61,8 +53,6 @@ export const AI_ANALYSIS_JSON_SCHEMA = {
             confidence: { type: "integer", minimum: 0, maximum: 100 },
             suggestion: { type: ["string", "null"] },
             ruleIdentifier: { type: ["string", "null"] },
-            needsClarification: { type: ["boolean", "null"] },
-            clarificationQuestion: { type: ["string", "null"] },
           },
           required: [
             "category",
@@ -74,8 +64,6 @@ export const AI_ANALYSIS_JSON_SCHEMA = {
             "confidence",
             "suggestion",
             "ruleIdentifier",
-            "needsClarification",
-            "clarificationQuestion",
           ],
           additionalProperties: false,
         },

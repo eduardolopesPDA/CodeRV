@@ -5,12 +5,6 @@ import { z } from "zod";
 import { AuthenticatedRequest, requireAuth } from "../auth/auth.middleware";
 import { getProjectById, isTeamMember } from "../projects/projects.service";
 import { createAnalysis, getAnalysisById, getAnalysisWithProject } from "./analysis.service";
-import {
-  clarifyFinding,
-  disputeFinding,
-  FindingNotInAnalysisError,
-  NoPendingClarificationError,
-} from "./clarification/clarification.service";
 
 async function assertProjectAccess(projectId: string, userId: string) {
   const project = await getProjectById(projectId);
@@ -103,76 +97,3 @@ analysisRouter.get("/:id", async (req: AuthenticatedRequest, res) => {
   const full = await getAnalysisById(req.params.id);
   res.json(full);
 });
-
-const clarifySchema = z.object({
-  answer: z.string().min(1),
-  applyToContext: z.boolean().default(false),
-});
-
-analysisRouter.post(
-  "/:analysisId/findings/:findingId/clarify",
-  aiCallRateLimiter,
-  async (req: AuthenticatedRequest, res) => {
-    const { analysis, allowed } = await assertAnalysisAccess(req.params.analysisId, req.userId!);
-    if (!analysis) return res.status(404).json({ error: "NOT_FOUND" });
-    if (!allowed) return res.status(403).json({ error: "FORBIDDEN" });
-
-    const parsed = clarifySchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten() });
-    }
-
-    try {
-      const finding = await clarifyFinding(
-        req.params.analysisId,
-        req.params.findingId,
-        parsed.data.answer,
-        parsed.data.applyToContext
-      );
-      res.json(finding);
-    } catch (err) {
-      if (err instanceof NoPendingClarificationError) {
-        return res.status(409).json({ error: "NO_PENDING_CLARIFICATION" });
-      }
-      if (err instanceof FindingNotInAnalysisError) {
-        return res.status(404).json({ error: "NOT_FOUND" });
-      }
-      if (respondToKnownAiError(err, res)) return;
-      throw err;
-    }
-  }
-);
-
-const disputeSchema = z.object({
-  message: z.string().min(1),
-});
-
-analysisRouter.post(
-  "/:analysisId/findings/:findingId/dispute",
-  aiCallRateLimiter,
-  async (req: AuthenticatedRequest, res) => {
-    const { analysis, allowed } = await assertAnalysisAccess(req.params.analysisId, req.userId!);
-    if (!analysis) return res.status(404).json({ error: "NOT_FOUND" });
-    if (!allowed) return res.status(403).json({ error: "FORBIDDEN" });
-
-    const parsed = disputeSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten() });
-    }
-
-    try {
-      const finding = await disputeFinding(
-        req.params.analysisId,
-        req.params.findingId,
-        parsed.data.message
-      );
-      res.json(finding);
-    } catch (err) {
-      if (err instanceof FindingNotInAnalysisError) {
-        return res.status(404).json({ error: "NOT_FOUND" });
-      }
-      if (respondToKnownAiError(err, res)) return;
-      throw err;
-    }
-  }
-);

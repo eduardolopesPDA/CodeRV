@@ -142,19 +142,6 @@ model Finding {
   suggestion     String?
   source         FindingSource
   metadata       Json?
-  isBlocking     Boolean         @default(false)
   analysis       Analysis        @relation(fields: [analysisId], references: [id])
-  clarifications Clarification[]
   contextEntries ContextEntry[]
-}
-
-model Clarification {
-  id               String    @id @default(uuid())
-  findingId        String
-  question         String
-  answer           String?
-  appliedToContext Boolean   @default(false)
-  finding          Finding   @relation(fields: [findingId], references: [id])
-  answeredAt       DateTime?
-  createdAt        DateTime  @default(now())
 }

@@ -20,10 +20,10 @@ export function Legend({ className }: { className?: string }) {
         <div>
           <dt className="font-semibold text-ink">Severidade</dt>
           <dd className="mt-1 leading-relaxed text-muted">
-            <strong className="text-sev-alta">Alta</strong> exige atenção — com
-            dúvida em aberto, ela <em>bloqueia</em> a análise.{" "}
-            <strong className="text-sev-media">Média</strong> e{" "}
-            <strong className="text-sev-baixa">baixa</strong> são informativas.
+            <strong className="text-sev-alta">Alta</strong> exige atenção antes
+            de seguir. <strong className="text-sev-media">Média</strong> e{" "}
+            <strong className="text-sev-baixa">baixa</strong> são melhorias
+            recomendadas.
           </dd>
         </div>
         <div>

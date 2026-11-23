@@ -12,12 +12,7 @@ import {
   SEVERITY_LABELS,
   SOURCE_LABELS,
 } from "@/lib/labels";
-import type {
-  Analysis,
-  Finding,
-  FindingSource,
-  Severity,
-} from "@/lib/api/types";
+import type { Analysis, FindingSource, Severity } from "@/lib/api/types";
 import { SEVERITY_ORDER } from "@/lib/labels";
 
 const SOURCES: FindingSource[] = ["AI", "STATIC_ANALYSIS"];
@@ -25,7 +20,6 @@ const SOURCES: FindingSource[] = ["AI", "STATIC_ANALYSIS"];
 export function AnalysisResults({ analysis }: { analysis: Analysis }) {
   const [severities, setSeverities] = useState<Severity[]>([]);
   const [sources, setSources] = useState<FindingSource[]>([]);
-  const [onlyBlocking, setOnlyBlocking] = useState(false);
 
   const counts = useMemo(() => {
     const map: Record<Severity, number> = { ALTA: 0, MEDIA: 0, BAIXA: 0 };
@@ -35,25 +29,21 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
     return map;
   }, [analysis.findings]);
 
-  const blockingCount = analysis.findings.filter((f) => f.isBlocking).length;
-
   const visible = useMemo(() => {
     const list = analysis.findings.filter((finding) => {
       if (severities.length > 0 && !severities.includes(finding.severity))
         return false;
       if (sources.length > 0 && !sources.includes(finding.source)) return false;
-      if (onlyBlocking && !finding.isBlocking) return false;
       return true;
     });
 
     return [...list].sort((a, b) => {
-      if (a.isBlocking !== b.isBlocking) return a.isBlocking ? -1 : 1;
       const severityDiff =
         SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity);
       if (severityDiff !== 0) return severityDiff;
       return b.confidence - a.confidence;
     });
-  }, [analysis.findings, severities, sources, onlyBlocking]);
+  }, [analysis.findings, severities, sources]);
 
   function toggle<T>(list: T[], value: T): T[] {
     return list.includes(value)
@@ -61,8 +51,7 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
       : [...list, value];
   }
 
-  const hasFilters =
-    severities.length > 0 || sources.length > 0 || onlyBlocking;
+  const hasFilters = severities.length > 0 || sources.length > 0;
 
   return (
     <div className="space-y-4">
@@ -98,15 +87,6 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
                 </span>
               </div>
             ))}
-            {blockingCount > 0 ? (
-              <span className="rounded-full border border-sev-alta-line bg-sev-alta-soft px-2.5 py-1 text-[11px] font-semibold text-sev-alta">
-                {plural(blockingCount, "bloqueio", "bloqueios")}
-              </span>
-            ) : (
-              <span className="rounded-full border border-positive-line bg-positive-soft px-2.5 py-1 text-[11px] font-semibold text-positive">
-                sem bloqueios
-              </span>
-            )}
           </div>
         </div>
 
@@ -152,20 +132,12 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
             </FilterChip>
           ))}
 
-          <FilterChip
-            active={onlyBlocking}
-            onClick={() => setOnlyBlocking((value) => !value)}
-          >
-            Só bloqueios
-          </FilterChip>
-
           {hasFilters ? (
             <button
               type="button"
               onClick={() => {
                 setSeverities([]);
                 setSources([]);
-                setOnlyBlocking(false);
               }}
               className="ml-auto text-[11px] font-semibold text-subtle underline-offset-4 hover:text-ink hover:underline"
             >
@@ -194,39 +166,11 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
       ) : (
         <ul className="space-y-3">
           {visible.map((finding) => (
-            <ResultItem
-              key={finding.id}
-              analysisId={analysis.id}
-              finding={finding}
-              onUpdated={handleFindingUpdated}
-            />
+            <FindingCard key={finding.id} finding={finding} />
           ))}
         </ul>
       )}
     </div>
-  );
-
-  function handleFindingUpdated(_updated: Finding) {
-    /* o cache da análise já é atualizado dentro do FindingCard */
-  }
-}
-
-function ResultItem({
-  analysisId,
-  finding,
-  onUpdated,
-}: {
-  analysisId: string;
-  finding: Finding;
-  onUpdated: (finding: Finding) => void;
-}) {
-  return (
-    <FindingCard
-      analysisId={analysisId}
-      finding={finding}
-      onUpdated={onUpdated}
-      defaultOpen={finding.isBlocking}
-    />
   );
 }
 

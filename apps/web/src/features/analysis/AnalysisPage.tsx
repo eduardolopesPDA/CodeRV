@@ -131,12 +131,9 @@ export function AnalysisPage() {
         }),
       );
       queryClient.setQueryData(queryKeys.analysis(analysis.id), analysis);
-      const blocking = analysis.findings.filter((f) => f.isBlocking).length;
       toast.success(
         "Análise concluída",
-        blocking > 0
-          ? `${blocking} ${blocking === 1 ? "achado bloqueia" : "achados bloqueiam"} a revisão — responda as dúvidas.`
-          : `${analysis.findings.length} ${analysis.findings.length === 1 ? "achado encontrado" : "achados encontrados"}, sem bloqueios.`,
+        `${analysis.findings.length} ${analysis.findings.length === 1 ? "achado encontrado" : "achados encontrados"}.`,
       );
     },
     onError: (error) =>
@@ -303,8 +300,8 @@ export function AnalysisPage() {
         ) : (
           <div className="rounded-card border border-dashed border-line px-6 py-10 text-center">
             <p className="text-[13px] leading-relaxed text-muted">
-              Assim que a análise terminar, os achados aparecem aqui — com
-              severidade, confiança, evidência e a chance de contestar.
+              Assim que a análise terminar, os achados aparecem aqui, com
+              severidade, linha e sugestão de correção.
             </p>
           </div>
         )}

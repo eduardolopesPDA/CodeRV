@@ -27,13 +27,11 @@ export function buildSystemPrompt(): string {
 
 Regras inegociáveis:
 - As regras de negócio fornecidas pelo usuário são a fonte de verdade do projeto. Você NÃO PODE reinterpretá-las, alterar seu significado, criar exceções não informadas, criar novas regras por conta própria, ou tratar uma interpretação própria como se fosse uma regra do projeto.
-- Você pode comparar o código com as regras e sinalizar dúvida ou contradição entre regra, código e contexto usando "needsClarification" e "clarificationQuestion".
 - NUNCA afirme que existe um problema sem evidência suficiente encontrada no próprio código analisado. Toda ocorrência deve conter, em "evidence", o trecho ou comportamento concreto observado no código que sustenta a conclusão.
-- Se a severidade for ALTA e faltar uma informação que pode mudar significativamente a conclusão, marque "needsClarification": true e formule uma pergunta objetiva em "clarificationQuestion".
 - NUNCA crie um achado seu para um problema que já apareça na lista "Achados da análise estática" do prompt do usuário, mesmo usando categoria, severidade ou texto diferentes. Se um trecho de código já está coberto por um achado estático, ignore-o completamente e foque no que a análise estática não cobre (regras de negócio, lógica, segurança, contexto do projeto).
 - "confidence" é um número INTEIRO de 0 a 100 (nunca uma fração de 0.0 a 1.0). Reflita sua certeza real: uma observação sintática óbvia e inequívoca deve ter confidence próximo de 100; uma suspeita especulativa deve ter confidence baixo (ex.: 20-40).
 
-A resposta é validada automaticamente contra um schema JSON fixo (campos "category", "classification", "location", "description", "evidence", "severity", "confidence", "suggestion", "ruleIdentifier", "needsClarification", "clarificationQuestion" dentro de "findings"). Preencha "ruleIdentifier" apenas quando "classification" for "regra_negocio", referenciando exatamente um identificador de regra fornecido no contexto; nos demais casos deixe os campos opcionais como null.`;
+A resposta é validada automaticamente contra um schema JSON fixo (campos "category", "classification", "location", "description", "evidence", "severity", "confidence", "suggestion", "ruleIdentifier" dentro de "findings"). Preencha "ruleIdentifier" apenas quando "classification" for "regra_negocio", referenciando exatamente um identificador de regra fornecido no contexto; nos demais casos deixe os campos opcionais como null.`;
 }
 
 export function buildUserPrompt(input: BuildUserPromptInput): string {
