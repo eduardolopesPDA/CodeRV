@@ -29,10 +29,9 @@ export function Legend({ className }: { className?: string }) {
         <div>
           <dt className="font-semibold text-ink">Classificação</dt>
           <dd className="mt-1 leading-relaxed text-muted">
-            <strong>Regra de negócio</strong> significa conflito com uma regra
-            cadastrada — a IA não pode inventar regras.{" "}
-            <strong>Técnico</strong>, <strong>estilo</strong> e{" "}
-            <strong>sugestão</strong> vêm da leitura do código.
+            <strong>Técnico</strong> é um problema objetivo de implementação,{" "}
+            <strong>estilo</strong> é forma e consistência, e{" "}
+            <strong>sugestão</strong> é uma melhoria opcional.
           </dd>
         </div>
         <div>
@@ -46,7 +45,7 @@ export function Legend({ className }: { className?: string }) {
           <dt className="font-semibold text-ink">Origem</dt>
           <dd className="mt-1 leading-relaxed text-muted">
             <strong>Lint</strong> vem do ESLint ou Ruff. <strong>IA</strong>{" "}
-            vem da revisão contextual — já deduplicada contra os achados do
+            vem da revisão por IA, já deduplicada contra os achados do
             linter.
           </dd>
         </div>

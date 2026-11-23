@@ -2,15 +2,13 @@ import { prisma } from "../../infra/prisma/client";
 import { runAiAnalysis, LlmCaller } from "./ai/ai-analyzer";
 import { getAnalyzerForLanguage } from "./analyzers";
 import type { StaticFinding } from "./analyzers/analyzer.interface";
-import { resolveApplicableRules } from "./rules-resolver";
-import { filterDuplicateAiFindings, sanitizeAiFinding } from "./sanitize-ai-finding";
+import { filterDuplicateAiFindings } from "./dedupe-ai-findings";
 
 export interface CreateAnalysisInput {
   code: string;
   language: string;
   depth: "RAPIDA" | "PADRAO" | "DETALHADA";
   categories: string[];
-  filePath?: string;
 }
 
 export async function createAnalysis(
@@ -18,8 +16,6 @@ export async function createAnalysis(
   input: CreateAnalysisInput,
   callLLM?: LlmCaller
 ) {
-  const project = await prisma.project.findUniqueOrThrow({ where: { id: projectId } });
-
   const analyzer = getAnalyzerForLanguage(input.language);
   let staticFindings: StaticFinding[] = [];
   if (analyzer) {
@@ -34,30 +30,7 @@ export async function createAnalysis(
     }
   }
 
-  const resolvedRules = await resolveApplicableRules(projectId, input.filePath);
-  const contextEntries = await prisma.contextEntry.findMany({ where: { projectId } });
-
-  const aiFindings = await runAiAnalysis(
-    {
-      code: input.code,
-      language: input.language,
-      depth: input.depth,
-      categories: input.categories,
-      project: {
-        name: project.name,
-        description: project.description,
-        objective: project.objective,
-        technologies: project.technologies,
-        architecture: project.architecture,
-        conventions: project.conventions,
-        additionalInfo: project.additionalInfo,
-      },
-      rules: resolvedRules,
-      contextEntries: contextEntries.map((entry) => ({ content: entry.content })),
-      staticFindings,
-    },
-    callLLM
-  );
+  const aiFindings = await runAiAnalysis({ ...input, staticFindings }, callLLM);
 
   const staticFindingsData = staticFindings.map((finding) => ({
     category: finding.category,
@@ -72,13 +45,7 @@ export async function createAnalysis(
     metadata: { ruleId: finding.ruleId },
   }));
 
-  const validRuleIdentifiers = new Set(resolvedRules.map((rule) => rule.identifier));
-  const sanitizedAiFindings = aiFindings.map((finding) =>
-    sanitizeAiFinding(finding, validRuleIdentifiers)
-  );
-  const dedupedAiFindings = filterDuplicateAiFindings(sanitizedAiFindings, staticFindings);
-
-  const aiFindingsData = dedupedAiFindings.map((finding) => ({
+  const aiFindingsData = filterDuplicateAiFindings(aiFindings, staticFindings).map((finding) => ({
     category: finding.category,
     classification: finding.classification,
     location: finding.location,
@@ -88,7 +55,6 @@ export async function createAnalysis(
     confidence: finding.confidence,
     suggestion: finding.suggestion ?? null,
     source: "AI" as const,
-    metadata: finding.ruleIdentifier ? { ruleIdentifier: finding.ruleIdentifier } : undefined,
   }));
 
   const analysis = await prisma.analysis.create({
@@ -98,9 +64,6 @@ export async function createAnalysis(
       language: input.language,
       depth: input.depth,
       categories: input.categories,
-      ruleVersionsUsed: {
-        create: resolvedRules.map((rule) => ({ ruleVersionId: rule.ruleVersionId })),
-      },
       findings: {
         create: [...staticFindingsData, ...aiFindingsData],
       },

@@ -24,7 +24,6 @@ export const CATEGORY_HINTS: Record<AnalysisCategory, string> = {
 
 export const CLASSIFICATION_LABELS: Record<FindingClassification, string> = {
   tecnico: "Técnico",
-  regra_negocio: "Regra de negócio",
   estilo: "Estilo",
   sugestao: "Sugestão",
 };
@@ -33,9 +32,7 @@ export const CLASSIFICATION_DESCRIPTIONS: Record<
   FindingClassification,
   string
 > = {
-  tecnico: "Problema objetivo de implementação, independente do seu projeto.",
-  regra_negocio:
-    "Conflito com uma regra cadastrada no projeto — a IA não pode inventar regras.",
+  tecnico: "Problema objetivo de implementação.",
   estilo: "Questão de forma e consistência do código.",
   sugestao: "Recomendação opcional, sem impacto direto em correção.",
 };

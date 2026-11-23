@@ -3,12 +3,6 @@ import { prisma } from "../../infra/prisma/client";
 export interface ProjectInput {
   name: string;
   description?: string | null;
-  objective?: string | null;
-  technologies?: string[];
-  supportedLanguages?: string[];
-  architecture?: string | null;
-  conventions?: string | null;
-  additionalInfo?: string | null;
 }
 
 export async function listProjectsForUser(userId: string) {

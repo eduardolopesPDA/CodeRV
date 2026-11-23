@@ -52,15 +52,25 @@ const categorySchema = z.enum(["bugs", "seguranca", "performance", "legibilidade
 
 const MAX_CODE_LENGTH = 50_000;
 
+const SUPPORTED_LANGUAGES = [
+  "javascript",
+  "typescript",
+  "python",
+  "java",
+  "go",
+  "rust",
+  "php",
+  "csharp",
+] as const;
+
 const createAnalysisSchema = z.object({
   code: z
     .string()
     .min(1)
     .max(MAX_CODE_LENGTH, `O código não pode ultrapassar ${MAX_CODE_LENGTH} caracteres por análise`),
-  language: z.string().min(1),
+  language: z.enum(SUPPORTED_LANGUAGES),
   depth: z.enum(["RAPIDA", "PADRAO", "DETALHADA"]),
   categories: z.array(categorySchema).min(1),
-  filePath: z.string().optional(),
 });
 
 projectAnalysesRouter.post("/", aiCallRateLimiter, async (req: AuthenticatedRequest, res) => {
@@ -71,10 +81,6 @@ projectAnalysesRouter.post("/", aiCallRateLimiter, async (req: AuthenticatedRequ
   const parsed = createAnalysisSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.flatten() });
-  }
-
-  if (!project.supportedLanguages.includes(parsed.data.language)) {
-    return res.status(422).json({ error: "UNSUPPORTED_LANGUAGE" });
   }
 
   try {

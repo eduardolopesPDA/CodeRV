@@ -10,12 +10,11 @@ import { analysisApi } from "@/lib/api/analysis";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/query/keys";
 import { formatChars } from "@/lib/format";
-import { languageLabel } from "@/lib/labels";
+import { LANGUAGES, languageLabel } from "@/lib/labels";
 import {
   ANALYSIS_CATEGORIES,
   type AnalysisCategory,
   type Depth,
-  type Project,
 } from "@/lib/api/types";
 import {
   clearDraft,
@@ -50,7 +49,6 @@ const EXTENSION_LANGUAGES: Record<string, string> = {
 };
 
 const EXAMPLE_CODE = `// Cole aqui o código que você quer revisar.
-// As regras do projeto e o contexto cadastrado entram na análise automaticamente.
 
 function calcularTotal(pedidos) {
   var total = 0;
@@ -62,12 +60,12 @@ function calcularTotal(pedidos) {
 }
 `;
 
-function loadDraft(project: Project): DraftState {
-  const saved = readDraft(project.id);
-  const language =
-    saved?.language && project.supportedLanguages.includes(saved.language)
-      ? saved.language
-      : (project.supportedLanguages[0] ?? "");
+function loadDraft(projectId: string): DraftState {
+  const saved = readDraft(projectId);
+  const savedLanguage = saved?.language ?? "";
+  const language = LANGUAGES.some((lang) => lang.value === savedLanguage)
+    ? savedLanguage
+    : LANGUAGES[0].value;
 
   return {
     code: saved?.code ?? "",
@@ -87,7 +85,7 @@ export function AnalysisPage() {
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [draft, setDraft] = useState<DraftState>(() => loadDraft(project));
+  const [draft, setDraft] = useState<DraftState>(() => loadDraft(project.id));
   const [history, setHistory] = useState<LocalAnalysisEntry[]>(() =>
     readHistory(project.id),
   );
@@ -117,7 +115,6 @@ export function AnalysisPage() {
         language: draft.language,
         depth: draft.depth as Depth,
         categories: draft.categories as AnalysisCategory[],
-        ...(draft.filePath?.trim() ? { filePath: draft.filePath.trim() } : {}),
       }),
     onSuccess: (analysis) => {
       setAnalysisId(analysis.id);
@@ -169,11 +166,7 @@ export function AnalysisPage() {
         code: text,
         filePath: file.name,
       };
-      if (
-        inferred &&
-        project.supportedLanguages.includes(inferred) &&
-        inferred !== draft.language
-      ) {
+      if (inferred && inferred !== draft.language) {
         patch.language = inferred;
       }
       patchDraft(patch);
@@ -190,15 +183,12 @@ export function AnalysisPage() {
     <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
       <div className="space-y-4 lg:sticky lg:top-8">
         <AnalysisConfigPanel
-          project={project}
           language={draft.language}
           onLanguageChange={(value) => patchDraft({ language: value })}
           depth={draft.depth as Depth}
           onDepthChange={(value) => patchDraft({ depth: value })}
           categories={draft.categories as AnalysisCategory[]}
           onCategoriesChange={(value) => patchDraft({ categories: value })}
-          filePath={draft.filePath ?? ""}
-          onFilePathChange={(value) => patchDraft({ filePath: value })}
           onAnalyze={() => createMutation.mutate()}
           isAnalyzing={createMutation.isPending}
           codeLength={codeLength}

@@ -17,7 +17,6 @@ import { projectsApi } from "@/lib/api/projects";
 import { teamsApi } from "@/lib/api/teams";
 import { queryKeys } from "@/lib/query/keys";
 import { firstName, formatRelative, greeting } from "@/lib/format";
-import { languageLabel } from "@/lib/labels";
 import { useAuth } from "@/features/auth/AuthContext";
 import type { Project, ProjectInput } from "@/lib/api/types";
 import { getApiErrorMessage, getFieldError } from "@/lib/api/errors";
@@ -53,8 +52,7 @@ export function ProjectsPage() {
     return list.filter(
       (project) =>
         project.name.toLowerCase().includes(term) ||
-        project.description?.toLowerCase().includes(term) ||
-        project.technologies.some((tech) => tech.toLowerCase().includes(term)),
+        project.description?.toLowerCase().includes(term),
     );
   }, [projectsQuery.data, search]);
 
@@ -63,7 +61,7 @@ export function ProjectsPage() {
       <PageHeader
         eyebrow={`${greeting()}, ${user ? firstName(user.name) : ""}`}
         title="Seus projetos"
-        description="Cada projeto carrega o próprio contexto, as regras versionadas e o histórico de revisões."
+        description="Organize suas revisões de código por projeto."
         actions={
           <Button size="lg" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
@@ -78,7 +76,7 @@ export function ProjectsPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nome, descrição ou tecnologia"
+            placeholder="Buscar por nome ou descrição"
             aria-label="Buscar projetos"
             className="pl-9"
           />
@@ -106,7 +104,7 @@ export function ProjectsPage() {
           }
           description={
             (projectsQuery.data ?? []).length === 0
-              ? "Crie um projeto, descreva como ele é construído e cadastre as regras que a IA deve respeitar."
+              ? "Crie um projeto e cole o código que você quer revisar."
               : "Tente outro termo de busca."
           }
           action={
@@ -136,7 +134,7 @@ export function ProjectsPage() {
         teams={teamsQuery.data ?? []}
         onCreated={() => {
           setCreateOpen(false);
-          toast.success("Projeto criado", "Agora descreva o contexto dele.");
+          toast.success("Projeto criado", "Agora é só colar o código e analisar.");
         }}
       />
     </div>
@@ -166,33 +164,8 @@ function ProjectCard({
           {project.description ?? "Sem descrição ainda."}
         </p>
 
-        {project.technologies.length > 0 ? (
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {project.technologies.slice(0, 4).map((tech) => (
-              <span key={tech} className="mono-chip">
-                {tech}
-              </span>
-            ))}
-            {project.technologies.length > 4 ? (
-              <span className="mono-chip">
-                +{project.technologies.length - 4}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-[11px] text-subtle">
-          <span className="flex flex-wrap gap-1">
-            {project.supportedLanguages.slice(0, 3).map((lang) => (
-              <span key={lang} className="font-mono">
-                {languageLabel(lang)}
-              </span>
-            ))}
-            {project.supportedLanguages.length === 0 ? (
-              <span>sem linguagens</span>
-            ) : null}
-          </span>
-          <span className="shrink-0">{formatRelative(project.createdAt)}</span>
+        <div className="mt-4 border-t border-line pt-3 text-right text-[11px] text-subtle">
+          {formatRelative(project.createdAt)}
         </div>
       </Surface>
     </Link>
@@ -214,26 +187,17 @@ function CreateProjectDialog({
   const [name, setName] = useState("");
   const [teamId, setTeamId] = useState("");
   const [description, setDescription] = useState("");
-  const [languages, setLanguages] = useState<string[]>(["javascript"]);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
   const effectiveTeamId = teamId || teams[0]?.id || "";
 
-  function toggleLanguage(value: string) {
-    setLanguages((prev) =>
-      prev.includes(value)
-        ? prev.filter((item) => item !== value)
-        : [...prev, value],
-    );
-  }
-
   async function handleSubmit() {
     setError(null);
     setFieldErrors({});
-    if (!name.trim() || !effectiveTeamId || languages.length === 0) {
-      setError("Preencha o nome, escolha um time e ao menos uma linguagem.");
+    if (!name.trim() || !effectiveTeamId) {
+      setError("Preencha o nome e escolha um time.");
       return;
     }
     setSaving(true);
@@ -241,7 +205,6 @@ function CreateProjectDialog({
       const input: ProjectInput = {
         teamId: effectiveTeamId,
         name: name.trim(),
-        supportedLanguages: languages,
         ...(description.trim() ? { description: description.trim() } : {}),
       };
       const project = await projectsApi.create(input);
@@ -268,7 +231,7 @@ function CreateProjectDialog({
       open={open}
       onClose={onClose}
       title="Novo projeto"
-      description="O contexto que você preencher depois alimenta diretamente a análise da IA."
+      description="Um projeto agrupa as revisões de código relacionadas."
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={saving}>
@@ -330,45 +293,6 @@ function CreateProjectDialog({
             />
           )}
         </Field>
-
-        <div className="space-y-2">
-          <p className="text-[13px] font-medium text-muted">
-            Linguagens suportadas <span className="text-papaya-400">*</span>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {[
-              "javascript",
-              "typescript",
-              "python",
-              "java",
-              "go",
-              "php",
-              "csharp",
-            ].map((lang) => {
-              const active = languages.includes(lang);
-              return (
-                <button
-                  key={lang}
-                  type="button"
-                  onClick={() => toggleLanguage(lang)}
-                  aria-pressed={active}
-                  className={
-                    "rounded-full border px-3 py-1.5 font-mono text-[11px] font-medium transition-colors " +
-                    (active
-                      ? "border-papaya-500/40 bg-papaya-500/15 text-papaya-300"
-                      : "border-line-strong bg-raised text-muted hover:text-ink")
-                  }
-                >
-                  {languageLabel(lang)}
-                </button>
-              );
-            })}
-          </div>
-          <p className="text-[11px] text-subtle">
-            A análise só aceita linguagens listadas aqui. JavaScript e Python
-            também passam por linter.
-          </p>
-        </div>
       </div>
     </Dialog>
   );

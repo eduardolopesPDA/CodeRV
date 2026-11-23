@@ -159,7 +159,7 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
           }
           description={
             analysis.findings.length === 0
-              ? "O código passou pelas regras cadastradas, pelo linter e pela revisão da IA sem apontamentos."
+              ? "O código passou pelo linter e pela revisão da IA sem apontamentos."
               : "Ajuste ou limpe os filtros para ver os outros achados."
           }
         />

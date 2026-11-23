@@ -58,79 +58,29 @@ model TeamMember {
 }
 
 model Project {
-  id                 String        @id @default(uuid())
-  teamId             String
-  name               String
-  description        String?
-  objective          String?
-  technologies       String[]
-  supportedLanguages String[]
-  architecture       String?
-  conventions        String?
-  additionalInfo     String?
-  team               Team          @relation(fields: [teamId], references: [id])
-  rules              Rule[]
-  analyses           Analysis[]
-  contextEntries     ContextEntry[]
-  createdAt          DateTime      @default(now())
-}
-
-model ContextEntry {
-  id              String    @id @default(uuid())
-  projectId       String
-  content         String
-  sourceFindingId String?
-  project         Project   @relation(fields: [projectId], references: [id])
-  sourceFinding   Finding?  @relation(fields: [sourceFindingId], references: [id])
-  createdAt       DateTime  @default(now())
-}
-
-model Rule {
-  id         String        @id @default(uuid())
-  projectId  String
-  identifier String
-  project    Project       @relation(fields: [projectId], references: [id])
-  versions   RuleVersion[]
-  createdAt  DateTime      @default(now())
-}
-
-model RuleVersion {
-  id                   String                @id @default(uuid())
-  ruleId               String
-  version              Int
-  title                String
-  description          String
-  scope                String?
-  rule                 Rule                  @relation(fields: [ruleId], references: [id])
-  analysesUsedIn       AnalysisRuleVersion[]
-  createdAt            DateTime              @default(now())
-
-  @@unique([ruleId, version])
+  id          String     @id @default(uuid())
+  teamId      String
+  name        String
+  description String?
+  team        Team       @relation(fields: [teamId], references: [id])
+  analyses    Analysis[]
+  createdAt   DateTime   @default(now())
 }
 
 model Analysis {
-  id               String                @id @default(uuid())
-  projectId        String
-  code             String
-  language         String
-  depth            Depth
-  categories       String[]
-  project          Project               @relation(fields: [projectId], references: [id])
-  findings         Finding[]
-  ruleVersionsUsed AnalysisRuleVersion[]
-  createdAt        DateTime              @default(now())
-}
-
-model AnalysisRuleVersion {
-  id            String      @id @default(uuid())
-  analysisId    String
-  ruleVersionId String
-  analysis      Analysis    @relation(fields: [analysisId], references: [id])
-  ruleVersion   RuleVersion @relation(fields: [ruleVersionId], references: [id])
+  id         String    @id @default(uuid())
+  projectId  String
+  code       String
+  language   String
+  depth      Depth
+  categories String[]
+  project    Project   @relation(fields: [projectId], references: [id])
+  findings   Finding[]
+  createdAt  DateTime  @default(now())
 }
 
 model Finding {
-  id             String          @id @default(uuid())
+  id             String        @id @default(uuid())
   analysisId     String
   category       String
   classification String
@@ -142,6 +92,5 @@ model Finding {
   suggestion     String?
   source         FindingSource
   metadata       Json?
-  analysis       Analysis        @relation(fields: [analysisId], references: [id])
-  contextEntries ContextEntry[]
+  analysis       Analysis      @relation(fields: [analysisId], references: [id])
 }

@@ -5,9 +5,7 @@ import cors from "cors";
 import express from "express";
 import { analysisRouter, projectAnalysesRouter } from "./modules/analysis/analysis.routes";
 import { authRouter } from "./modules/auth/auth.routes";
-import { contextEntryRouter, projectContextRouter } from "./modules/context/context.routes";
 import { projectsRouter } from "./modules/projects/projects.routes";
-import { projectRulesRouter, ruleRouter } from "./modules/rules/rules.routes";
 import { teamsRouter } from "./modules/teams/teams.routes";
 import { errorHandler } from "./infra/error-handler";
 
@@ -45,10 +43,6 @@ app.get("/health", (_req, res) => {
 app.use("/auth", authRouter);
 app.use("/teams", teamsRouter);
 app.use("/projects", projectsRouter);
-app.use("/projects/:projectId/rules", projectRulesRouter);
-app.use("/rules", ruleRouter);
-app.use("/projects/:projectId/context", projectContextRouter);
-app.use("/context", contextEntryRouter);
 app.use("/projects/:projectId/analyses", projectAnalysesRouter);
 app.use("/analyses", analysisRouter);
 

@@ -1,4 +1,4 @@
-import { BookMarked, Bot, Terminal } from "lucide-react";
+import { Bot, Terminal } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import {
   CLASSIFICATION_LABELS,
@@ -55,13 +55,5 @@ export function ClassificationBadge({
 }: {
   classification: FindingClassification;
 }) {
-  if (classification === "regra_negocio") {
-    return (
-      <Badge tone="accent">
-        <BookMarked className="h-3 w-3" />
-        {CLASSIFICATION_LABELS[classification]}
-      </Badge>
-    );
-  }
   return <Badge>{CLASSIFICATION_LABELS[classification]}</Badge>;
 }

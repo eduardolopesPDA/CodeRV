@@ -9,12 +9,10 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/cn";
 import { Skeleton } from "@/components/ui/Spinner";
 import { ErrorState } from "@/components/ui/States";
-import { Badge } from "@/components/ui/Badge";
 import { queryKeys } from "@/lib/query/keys";
 import { projectsApi } from "@/lib/api/projects";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { formatDate } from "@/lib/format";
-import { languageLabel } from "@/lib/labels";
 import type { Project } from "@/lib/api/types";
 
 export interface ProjectOutletContext {
@@ -23,8 +21,6 @@ export interface ProjectOutletContext {
 
 const TABS = [
   { to: "revisao", label: "Revisão" },
-  { to: "regras", label: "Regras" },
-  { to: "contexto", label: "Contexto" },
 ];
 
 export function ProjectLayout() {
@@ -86,29 +82,15 @@ export function ProjectLayout() {
           </span>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-balance text-[26px] font-bold leading-tight tracking-tight text-ink">
-              {project.name}
-            </h1>
-            {project.description ? (
-              <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-muted">
-                {project.description}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="flex shrink-0 flex-wrap gap-1.5">
-            {project.supportedLanguages.length > 0 ? (
-              project.supportedLanguages.map((lang) => (
-                <span key={lang} className="mono-chip">
-                  {languageLabel(lang)}
-                </span>
-              ))
-            ) : (
-              <Badge tone="alta">sem linguagens configuradas</Badge>
-            )}
-          </div>
+        <div className="min-w-0">
+          <h1 className="text-balance text-[26px] font-bold leading-tight tracking-tight text-ink">
+            {project.name}
+          </h1>
+          {project.description ? (
+            <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-muted">
+              {project.description}
+            </p>
+          ) : null}
         </div>
 
         <p className="text-[11px] text-subtle">

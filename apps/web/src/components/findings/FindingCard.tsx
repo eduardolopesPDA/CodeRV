@@ -79,15 +79,13 @@ export function FindingCard({ finding }: { finding: Finding }) {
             </section>
           ) : null}
 
-          {finding.metadata?.ruleIdentifier || finding.metadata?.ruleId ? (
+          {finding.metadata?.ruleId ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] text-subtle">
-                Regra aplicada:
+                Regra do linter:
               </span>
               <Badge tone="accent">
-                <span className="font-mono">
-                  {finding.metadata.ruleIdentifier ?? finding.metadata.ruleId}
-                </span>
+                <span className="font-mono">{finding.metadata.ruleId}</span>
               </Badge>
             </div>
           ) : null}

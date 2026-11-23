@@ -1,11 +1,7 @@
 export type Depth = "RAPIDA" | "PADRAO" | "DETALHADA";
 export type Severity = "BAIXA" | "MEDIA" | "ALTA";
 export type FindingSource = "STATIC_ANALYSIS" | "AI";
-export type FindingClassification =
-  | "tecnico"
-  | "regra_negocio"
-  | "estilo"
-  | "sugestao";
+export type FindingClassification = "tecnico" | "estilo" | "sugestao";
 export type Role = "OWNER" | "MEMBER";
 export type AnalysisCategory =
   | "bugs"
@@ -50,81 +46,15 @@ export interface Project {
   teamId: string;
   name: string;
   description: string | null;
-  objective: string | null;
-  technologies: string[];
-  supportedLanguages: string[];
-  architecture: string | null;
-  conventions: string | null;
-  additionalInfo: string | null;
   createdAt: string;
 }
 
-export type ProjectPatch = Partial<
-  Omit<Project, "id" | "teamId" | "createdAt">
-> & {
-  description?: string | null;
-  objective?: string | null;
-  architecture?: string | null;
-  conventions?: string | null;
-  additionalInfo?: string | null;
-};
+export type ProjectPatch = Partial<Pick<Project, "name" | "description">>;
 
 export interface ProjectInput {
   teamId: string;
   name: string;
   description?: string;
-  objective?: string;
-  technologies?: string[];
-  supportedLanguages?: string[];
-  architecture?: string;
-  conventions?: string;
-  additionalInfo?: string;
-}
-
-export interface RuleVersion {
-  id: string;
-  ruleId: string;
-  version: number;
-  title: string;
-  description: string;
-  scope: string | null;
-  createdAt: string;
-}
-
-export interface RuleListItem {
-  id: string;
-  identifier: string;
-  createdAt: string;
-  currentVersion: RuleVersion | null;
-}
-
-export interface RuleWithVersions {
-  id: string;
-  projectId: string;
-  identifier: string;
-  createdAt: string;
-  versions: RuleVersion[];
-}
-
-export interface RuleInput {
-  identifier: string;
-  title: string;
-  description: string;
-  scope?: string;
-}
-
-export interface RuleUpdateInput {
-  title: string;
-  description: string;
-  scope?: string;
-}
-
-export interface ContextEntry {
-  id: string;
-  projectId: string;
-  content: string;
-  sourceFindingId: string | null;
-  createdAt: string;
 }
 
 export interface Finding {
@@ -139,7 +69,7 @@ export interface Finding {
   confidence: number;
   suggestion: string | null;
   source: FindingSource;
-  metadata: { ruleId?: string; ruleIdentifier?: string } | null;
+  metadata: { ruleId?: string } | null;
 }
 
 export interface Analysis {
@@ -159,5 +89,4 @@ export interface CreateAnalysisInput {
   language: string;
   depth: Depth;
   categories: AnalysisCategory[];
-  filePath?: string;
 }

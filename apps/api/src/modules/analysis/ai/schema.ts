@@ -8,14 +8,13 @@ const nullableString = z
 
 export const aiFindingSchema = z.object({
   category: z.enum(["bugs", "seguranca", "performance", "legibilidade", "boas_praticas"]),
-  classification: z.enum(["tecnico", "regra_negocio", "estilo", "sugestao"]),
+  classification: z.enum(["tecnico", "estilo", "sugestao"]),
   location: z.string(),
   description: z.string(),
   evidence: z.string(),
   severity: z.enum(["BAIXA", "MEDIA", "ALTA"]),
   confidence: z.number().min(0).max(100),
   suggestion: nullableString,
-  ruleIdentifier: nullableString,
 });
 
 export const aiAnalysisResponseSchema = z.object({
@@ -44,7 +43,7 @@ export const AI_ANALYSIS_JSON_SCHEMA = {
             },
             classification: {
               type: "string",
-              enum: ["tecnico", "regra_negocio", "estilo", "sugestao"],
+              enum: ["tecnico", "estilo", "sugestao"],
             },
             location: { type: "string" },
             description: { type: "string" },
@@ -52,7 +51,6 @@ export const AI_ANALYSIS_JSON_SCHEMA = {
             severity: { type: "string", enum: ["BAIXA", "MEDIA", "ALTA"] },
             confidence: { type: "integer", minimum: 0, maximum: 100 },
             suggestion: { type: ["string", "null"] },
-            ruleIdentifier: { type: ["string", "null"] },
           },
           required: [
             "category",
@@ -63,7 +61,6 @@ export const AI_ANALYSIS_JSON_SCHEMA = {
             "severity",
             "confidence",
             "suggestion",
-            "ruleIdentifier",
           ],
           additionalProperties: false,
         },
