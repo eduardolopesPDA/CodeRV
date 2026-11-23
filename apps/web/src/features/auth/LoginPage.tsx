@@ -44,7 +44,7 @@ export function LoginPage() {
   return (
     <AuthLayout
       title="Bem-vindo de volta"
-      subtitle="Entre para continuar a revisar código com o seu time."
+      subtitle="Entre para continuar revisando seu código."
       footer={
         <>
           Ainda não tem conta?{" "}

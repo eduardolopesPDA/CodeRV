@@ -44,7 +44,7 @@ export function RegisterPage() {
   return (
     <AuthLayout
       title="Criar sua conta"
-      subtitle="Você já sai daqui com um time pessoal pronto para usar."
+      subtitle="Crie seus projetos e comece a revisar código em seguida."
       footer={
         <>
           Já tem conta?{" "}
