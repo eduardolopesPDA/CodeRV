@@ -77,6 +77,28 @@ function withCategoriesWithNoFindings<
   return { ...analysis, categoriesWithNoFindings };
 }
 
+// Resumo para o histórico: sem o código e sem o texto dos achados, só a
+// contagem por severidade.
+export async function listProjectAnalyses(projectId: string) {
+  const analyses = await prisma.analysis.findMany({
+    where: { projectId },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      language: true,
+      depth: true,
+      createdAt: true,
+      findings: { select: { severity: true } },
+    },
+  });
+
+  return analyses.map(({ findings, ...analysis }) => {
+    const severityCounts = { ALTA: 0, MEDIA: 0, BAIXA: 0 };
+    for (const finding of findings) severityCounts[finding.severity] += 1;
+    return { ...analysis, severityCounts };
+  });
+}
+
 export async function getUserAnalysis(analysisId: string, userId: string) {
   const analysis = await prisma.analysis.findFirst({
     where: { id: analysisId, project: { userId } },

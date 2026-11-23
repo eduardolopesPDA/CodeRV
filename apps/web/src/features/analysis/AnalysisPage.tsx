@@ -1,10 +1,8 @@
 import { useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileCode2, Eraser, Sparkles } from "lucide-react";
 import { CodeEditor } from "@/components/code/CodeEditor";
 import { Button } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/Spinner";
-import { ErrorState } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
 import { analysisApi } from "@/lib/api/analysis";
 import { getApiErrorMessage } from "@/lib/api/errors";
@@ -18,20 +16,13 @@ import {
 } from "@/lib/api/types";
 import {
   clearDraft,
-  lastAnalysisKey,
-  pushHistory,
   readDraft,
-  readHistory,
-  readJson,
   writeDraft,
-  writeJson,
   type DraftState,
-  type LocalAnalysisEntry,
 } from "@/lib/storage";
 import { useProject } from "@/features/projects/ProjectLayout";
 import { AnalysisConfigPanel } from "./AnalysisConfigPanel";
 import { AnalysisResults } from "./AnalysisResults";
-import { LocalHistory } from "./LocalHistory";
 
 const EXTENSION_LANGUAGES: Record<string, string> = {
   js: "javascript",
@@ -86,12 +77,6 @@ export function AnalysisPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [draft, setDraft] = useState<DraftState>(() => loadDraft(project.id));
-  const [history, setHistory] = useState<LocalAnalysisEntry[]>(() =>
-    readHistory(project.id),
-  );
-  const [analysisId, setAnalysisId] = useState<string | null>(() =>
-    readJson<string>(lastAnalysisKey(project.id)),
-  );
 
   function patchDraft(patch: Partial<DraftState>) {
     setDraft((previous) => {
@@ -100,13 +85,6 @@ export function AnalysisPage() {
       return next;
     });
   }
-
-  const analysisQuery = useQuery({
-    queryKey: queryKeys.analysis(analysisId ?? "none"),
-    enabled: Boolean(analysisId),
-    queryFn: ({ signal }) => analysisApi.get(analysisId!, signal),
-    retry: false,
-  });
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -117,17 +95,10 @@ export function AnalysisPage() {
         categories: draft.categories as AnalysisCategory[],
       }),
     onSuccess: (analysis) => {
-      setAnalysisId(analysis.id);
-      writeJson(lastAnalysisKey(project.id), analysis.id);
-      setHistory(
-        pushHistory(project.id, {
-          id: analysis.id,
-          createdAt: analysis.createdAt,
-          language: analysis.language,
-          depth: analysis.depth,
-        }),
-      );
       queryClient.setQueryData(queryKeys.analysis(analysis.id), analysis);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.analyses(project.id),
+      });
       toast.success(
         "Análise concluída",
         `${analysis.findings.length} ${analysis.findings.length === 1 ? "achado encontrado" : "achados encontrados"}.`,
@@ -136,26 +107,6 @@ export function AnalysisPage() {
     onError: (error) =>
       toast.error("Não foi possível analisar", getApiErrorMessage(error)),
   });
-
-  async function handleSelectHistory(id: string) {
-    try {
-      const analysis = await queryClient.fetchQuery({
-        queryKey: queryKeys.analysis(id),
-        queryFn: ({ signal }) => analysisApi.get(id, signal),
-      });
-      setAnalysisId(analysis.id);
-      writeJson(lastAnalysisKey(project.id), analysis.id);
-    } catch (error) {
-      toast.error(
-        "Análise indisponível",
-        getApiErrorMessage(
-          error,
-          "Ela existe apenas em outro navegador ou foi removida.",
-        ),
-      );
-      setHistory((prev) => prev.filter((item) => item.id !== id));
-    }
-  }
 
   async function handleOpenFile(file: File) {
     try {
@@ -176,7 +127,7 @@ export function AnalysisPage() {
     }
   }
 
-  const analysis = analysisQuery.data;
+  const analysis = createMutation.data;
   const codeLength = draft.code.length;
 
   return (
@@ -192,11 +143,6 @@ export function AnalysisPage() {
           onAnalyze={() => createMutation.mutate()}
           isAnalyzing={createMutation.isPending}
           codeLength={codeLength}
-        />
-        <LocalHistory
-          entries={history}
-          activeId={analysisId}
-          onSelect={(id) => void handleSelectHistory(id)}
         />
       </div>
 
@@ -275,17 +221,7 @@ export function AnalysisPage() {
           }
         />
 
-        {analysisQuery.isLoading ? (
-          <div className="space-y-3">
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-40 w-full" />
-          </div>
-        ) : analysisQuery.isError ? (
-          <ErrorState
-            message="Não consegui recuperar esta análise."
-            onRetry={() => void analysisQuery.refetch()}
-          />
-        ) : analysis ? (
+        {analysis ? (
           <AnalysisResults key={analysis.id} analysis={analysis} />
         ) : (
           <div className="rounded-card border border-dashed border-line px-6 py-10 text-center">

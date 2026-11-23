@@ -4,7 +4,7 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { AuthenticatedRequest, requireAuth } from "../auth/auth.middleware";
 import { getUserProject } from "../projects/projects.service";
-import { createAnalysis, getUserAnalysis } from "./analysis.service";
+import { createAnalysis, getUserAnalysis, listProjectAnalyses } from "./analysis.service";
 
 function respondToKnownAiError(err: unknown, res: Response): boolean {
   if (err instanceof Groq.APIConnectionTimeoutError) {
@@ -57,6 +57,13 @@ const createAnalysisSchema = z.object({
   language: z.enum(SUPPORTED_LANGUAGES),
   depth: z.enum(["RAPIDA", "PADRAO", "DETALHADA"]),
   categories: z.array(categorySchema).min(1),
+});
+
+projectAnalysesRouter.get("/", async (req: AuthenticatedRequest, res) => {
+  const project = await getUserProject(req.params.projectId, req.userId!);
+  if (!project) return res.status(404).json({ error: "NOT_FOUND" });
+
+  res.json(await listProjectAnalyses(project.id));
 });
 
 projectAnalysesRouter.post("/", aiCallRateLimiter, async (req: AuthenticatedRequest, res) => {

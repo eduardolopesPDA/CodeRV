@@ -65,7 +65,8 @@ const defineTheme: BeforeMount = (monaco) => {
 interface CodeEditorProps {
   language: string;
   value: string;
-  onChange: (value: string) => void;
+  /** Sem onChange, o editor fica somente leitura. */
+  onChange?: (value: string) => void;
   height?: string;
   toolbar?: ReactNode;
   className?: string;
@@ -107,13 +108,14 @@ export function CodeEditor({
         theme="coderv"
         beforeMount={defineTheme}
         onMount={handleMount}
-        onChange={(next) => onChange(next ?? "")}
+        onChange={(next) => onChange?.(next ?? "")}
         loading={
           <div className="flex h-full w-full items-center justify-center bg-carbon-900">
             <Spinner className="text-papaya-500" />
           </div>
         }
         options={{
+          readOnly: !onChange,
           minimap: { enabled: false },
           fontSize: 13,
           lineHeight: 21,

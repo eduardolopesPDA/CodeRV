@@ -21,6 +21,7 @@ export interface ProjectOutletContext {
 
 const TABS = [
   { to: "revisao", label: "Revisão" },
+  { to: "historico", label: "Histórico" },
 ];
 
 export function ProjectLayout() {

@@ -4,6 +4,8 @@ import { RegisterPage } from "@/features/auth/RegisterPage";
 import { ProjectsPage } from "@/features/projects/ProjectsPage";
 import { ProjectLayout } from "@/features/projects/ProjectLayout";
 import { AnalysisPage } from "@/features/analysis/AnalysisPage";
+import { HistoryPage } from "@/features/analysis/HistoryPage";
+import { AnalysisDetailPage } from "@/features/analysis/AnalysisDetailPage";
 import { NotFoundPage } from "@/features/NotFoundPage";
 import { PublicOnlyRoute, ProtectedRoute } from "./guards";
 
@@ -29,6 +31,8 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="revisao" replace /> },
           { path: "revisao", element: <AnalysisPage /> },
+          { path: "historico", element: <HistoryPage /> },
+          { path: "historico/:analysisId", element: <AnalysisDetailPage /> },
         ],
       },
       { path: "*", element: <NotFoundPage /> },

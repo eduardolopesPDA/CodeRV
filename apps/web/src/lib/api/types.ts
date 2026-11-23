@@ -62,6 +62,14 @@ export interface Analysis {
   createdAt: string;
 }
 
+export interface AnalysisSummary {
+  id: string;
+  language: string;
+  depth: Depth;
+  createdAt: string;
+  severityCounts: Record<Severity, number>;
+}
+
 export interface CreateAnalysisInput {
   code: string;
   language: string;

@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { Analysis, CreateAnalysisInput } from "./types";
+import type { Analysis, AnalysisSummary, CreateAnalysisInput } from "./types";
 
 const AI_TIMEOUT_MS = 90_000;
 
@@ -11,6 +11,9 @@ export const analysisApi = {
       signal,
       timeoutMs: AI_TIMEOUT_MS,
     }),
+
+  list: (projectId: string, signal?: AbortSignal) =>
+    apiFetch<AnalysisSummary[]>(`/projects/${projectId}/analyses`, { signal }),
 
   get: (id: string, signal?: AbortSignal) =>
     apiFetch<Analysis>(`/analyses/${id}`, { signal, timeoutMs: 30_000 }),
