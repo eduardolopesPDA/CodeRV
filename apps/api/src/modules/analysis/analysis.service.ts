@@ -84,18 +84,11 @@ function withCategoriesWithNoFindings<
   return { ...analysis, categoriesWithNoFindings };
 }
 
-export async function getAnalysisById(analysisId: string) {
-  const analysis = await prisma.analysis.findUnique({
-    where: { id: analysisId },
+export async function getUserAnalysis(analysisId: string, userId: string) {
+  const analysis = await prisma.analysis.findFirst({
+    where: { id: analysisId, project: { userId } },
     include: { findings: true },
   });
   if (!analysis) return null;
   return withCategoriesWithNoFindings(analysis);
-}
-
-export async function getAnalysisWithProject(analysisId: string) {
-  return prisma.analysis.findUnique({
-    where: { id: analysisId },
-    include: { project: true },
-  });
 }

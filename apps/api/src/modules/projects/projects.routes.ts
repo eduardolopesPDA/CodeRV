@@ -3,8 +3,7 @@ import { z } from "zod";
 import { AuthenticatedRequest, requireAuth } from "../auth/auth.middleware";
 import {
   createProject,
-  getProjectById,
-  isTeamMember,
+  getUserProject,
   listProjectsForUser,
   updateProject,
 } from "./projects.service";
@@ -19,7 +18,6 @@ projectsRouter.get("/", async (req: AuthenticatedRequest, res) => {
 });
 
 const projectInputSchema = z.object({
-  teamId: z.string().uuid(),
   name: z.string().min(1),
   description: z.string().nullish(),
 });
@@ -30,41 +28,25 @@ projectsRouter.post("/", async (req: AuthenticatedRequest, res) => {
     return res.status(400).json({ error: parsed.error.flatten() });
   }
 
-  const { teamId, ...input } = parsed.data;
-  const member = await isTeamMember(teamId, req.userId!);
-  if (!member) {
-    return res.status(403).json({ error: "FORBIDDEN" });
-  }
-
-  const project = await createProject(teamId, input);
+  const project = await createProject(req.userId!, parsed.data);
   res.status(201).json(project);
 });
 
 projectsRouter.get("/:id", async (req: AuthenticatedRequest, res) => {
-  const project = await getProjectById(req.params.id);
+  const project = await getUserProject(req.params.id, req.userId!);
   if (!project) {
     return res.status(404).json({ error: "NOT_FOUND" });
-  }
-
-  const member = await isTeamMember(project.teamId, req.userId!);
-  if (!member) {
-    return res.status(403).json({ error: "FORBIDDEN" });
   }
 
   res.json(project);
 });
 
-const projectUpdateSchema = projectInputSchema.omit({ teamId: true }).partial();
+const projectUpdateSchema = projectInputSchema.partial();
 
 projectsRouter.patch("/:id", async (req: AuthenticatedRequest, res) => {
-  const project = await getProjectById(req.params.id);
+  const project = await getUserProject(req.params.id, req.userId!);
   if (!project) {
     return res.status(404).json({ error: "NOT_FOUND" });
-  }
-
-  const member = await isTeamMember(project.teamId, req.userId!);
-  if (!member) {
-    return res.status(403).json({ error: "FORBIDDEN" });
   }
 
   const parsed = projectUpdateSchema.safeParse(req.body);

@@ -6,7 +6,6 @@ import express from "express";
 import { analysisRouter, projectAnalysesRouter } from "./modules/analysis/analysis.routes";
 import { authRouter } from "./modules/auth/auth.routes";
 import { projectsRouter } from "./modules/projects/projects.routes";
-import { teamsRouter } from "./modules/teams/teams.routes";
 import { errorHandler } from "./infra/error-handler";
 
 const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:5173";
@@ -41,7 +40,6 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/auth", authRouter);
-app.use("/teams", teamsRouter);
 app.use("/projects", projectsRouter);
 app.use("/projects/:projectId/analyses", projectAnalysesRouter);
 app.use("/analyses", analysisRouter);

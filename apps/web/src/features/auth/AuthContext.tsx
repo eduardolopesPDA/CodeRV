@@ -53,13 +53,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await authApi.login({ email, password });
       queryClient.setQueryData(queryKeys.me, response.user);
       await queryClient.invalidateQueries({ queryKey: queryKeys.projects });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.teams });
     },
     register: async (input) => {
       const response = await authApi.register(input);
       queryClient.setQueryData(queryKeys.me, response.user);
       await queryClient.invalidateQueries({ queryKey: queryKeys.projects });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.teams });
     },
     logout: async () => {
       await authApi.logout().catch(() => undefined);

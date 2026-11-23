@@ -6,15 +6,12 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Input";
 import { EmptyState, ErrorState } from "@/components/ui/States";
-import { Badge } from "@/components/ui/Badge";
 import { Surface } from "@/components/ui/Surface";
 import { Skeleton } from "@/components/ui/Spinner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { projectsApi } from "@/lib/api/projects";
-import { teamsApi } from "@/lib/api/teams";
 import { queryKeys } from "@/lib/query/keys";
 import { firstName, formatRelative, greeting } from "@/lib/format";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -34,17 +31,6 @@ export function ProjectsPage() {
     queryKey: queryKeys.projects,
     queryFn: ({ signal }) => projectsApi.list(signal),
   });
-  const teamsQuery = useQuery({
-    queryKey: queryKeys.teams,
-    queryFn: ({ signal }) => teamsApi.list(signal),
-  });
-
-  const teamNames = useMemo(() => {
-    const map = new Map<string, string>();
-    (teamsQuery.data ?? []).forEach((team) => map.set(team.id, team.name));
-    return map;
-  }, [teamsQuery.data]);
-
   const filtered = useMemo(() => {
     const list = projectsQuery.data ?? [];
     const term = search.trim().toLowerCase();
@@ -119,11 +105,7 @@ export function ProjectsPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              teamName={teamNames.get(project.teamId)}
-            />
+            <ProjectCard key={project.id} project={project} />
           ))}
         </div>
       )}
@@ -131,7 +113,6 @@ export function ProjectsPage() {
       <CreateProjectDialog
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        teams={teamsQuery.data ?? []}
         onCreated={() => {
           setCreateOpen(false);
           toast.success("Projeto criado", "Agora é só colar o código e analisar.");
@@ -141,24 +122,13 @@ export function ProjectsPage() {
   );
 }
 
-function ProjectCard({
-  project,
-  teamName,
-}: {
-  project: Project;
-  teamName?: string;
-}) {
+function ProjectCard({ project }: { project: Project }) {
   return (
     <Link to={`/projects/${project.id}`} className="group block">
       <Surface hover className="flex h-full flex-col p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-[15px] font-semibold leading-snug text-ink transition-colors group-hover:text-papaya-300">
-            {project.name}
-          </h2>
-          {teamName ? (
-            <Badge size="sm">{teamName}</Badge>
-          ) : null}
-        </div>
+        <h2 className="text-[15px] font-semibold leading-snug text-ink transition-colors group-hover:text-papaya-300">
+          {project.name}
+        </h2>
 
         <p className="mt-2 line-clamp-2 flex-1 text-[13px] leading-relaxed text-muted">
           {project.description ?? "Sem descrição ainda."}
@@ -175,52 +145,40 @@ function ProjectCard({
 function CreateProjectDialog({
   open,
   onClose,
-  teams,
   onCreated,
 }: {
   open: boolean;
   onClose: () => void;
-  teams: { id: string; name: string }[];
   onCreated: (project: Project) => void;
 }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
-  const [teamId, setTeamId] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
-  const effectiveTeamId = teamId || teams[0]?.id || "";
-
   async function handleSubmit() {
     setError(null);
     setFieldErrors({});
-    if (!name.trim() || !effectiveTeamId) {
-      setError("Preencha o nome e escolha um time.");
+    if (!name.trim()) {
+      setError("Dê um nome ao projeto.");
       return;
     }
     setSaving(true);
     try {
       const input: ProjectInput = {
-        teamId: effectiveTeamId,
         name: name.trim(),
         ...(description.trim() ? { description: description.trim() } : {}),
       };
       const project = await projectsApi.create(input);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.projects }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.teams }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.projects });
       setName("");
       setDescription("");
       onCreated(project);
     } catch (err) {
       setError(getApiErrorMessage(err, "Não foi possível criar o projeto."));
-      setFieldErrors({
-        name: getFieldError(err, "name") ?? "",
-        teamId: getFieldError(err, "teamId") ?? "",
-      });
+      setFieldErrors({ name: getFieldError(err, "name") ?? "" });
     } finally {
       setSaving(false);
     }
@@ -266,21 +224,6 @@ function CreateProjectDialog({
           )}
         </Field>
 
-        <Field label="Time" error={fieldErrors.teamId || null} required>
-          {({ id }) => (
-            <Select
-              id={id}
-              value={effectiveTeamId}
-              onChange={(e) => setTeamId(e.target.value)}
-            >
-              {teams.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
 
         <Field label="Descrição" hint="Opcional — o que este projeto faz.">
           {({ id }) => (

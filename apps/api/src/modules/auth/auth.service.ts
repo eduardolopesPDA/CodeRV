@@ -24,14 +24,6 @@ export async function registerUser(email: string, name: string, password: string
         email,
         name,
         passwordHash,
-        memberships: {
-          create: {
-            role: "OWNER",
-            team: {
-              create: { name: `${name}'s Team` },
-            },
-          },
-        },
       },
     });
   } catch (err) {

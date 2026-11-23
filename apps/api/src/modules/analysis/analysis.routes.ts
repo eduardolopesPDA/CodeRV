@@ -3,22 +3,8 @@ import Groq from "groq-sdk";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { AuthenticatedRequest, requireAuth } from "../auth/auth.middleware";
-import { getProjectById, isTeamMember } from "../projects/projects.service";
-import { createAnalysis, getAnalysisById, getAnalysisWithProject } from "./analysis.service";
-
-async function assertProjectAccess(projectId: string, userId: string) {
-  const project = await getProjectById(projectId);
-  if (!project) return { project: null, allowed: false };
-  const allowed = await isTeamMember(project.teamId, userId);
-  return { project, allowed };
-}
-
-async function assertAnalysisAccess(analysisId: string, userId: string) {
-  const analysis = await getAnalysisWithProject(analysisId);
-  if (!analysis) return { analysis: null, allowed: false };
-  const allowed = await isTeamMember(analysis.project.teamId, userId);
-  return { analysis, allowed };
-}
+import { getUserProject } from "../projects/projects.service";
+import { createAnalysis, getUserAnalysis } from "./analysis.service";
 
 function respondToKnownAiError(err: unknown, res: Response): boolean {
   if (err instanceof Groq.APIConnectionTimeoutError) {
@@ -74,9 +60,8 @@ const createAnalysisSchema = z.object({
 });
 
 projectAnalysesRouter.post("/", aiCallRateLimiter, async (req: AuthenticatedRequest, res) => {
-  const { project, allowed } = await assertProjectAccess(req.params.projectId, req.userId!);
+  const project = await getUserProject(req.params.projectId, req.userId!);
   if (!project) return res.status(404).json({ error: "NOT_FOUND" });
-  if (!allowed) return res.status(403).json({ error: "FORBIDDEN" });
 
   const parsed = createAnalysisSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -96,10 +81,8 @@ export const analysisRouter = Router();
 analysisRouter.use(requireAuth);
 
 analysisRouter.get("/:id", async (req: AuthenticatedRequest, res) => {
-  const { analysis, allowed } = await assertAnalysisAccess(req.params.id, req.userId!);
+  const analysis = await getUserAnalysis(req.params.id, req.userId!);
   if (!analysis) return res.status(404).json({ error: "NOT_FOUND" });
-  if (!allowed) return res.status(403).json({ error: "FORBIDDEN" });
 
-  const full = await getAnalysisById(req.params.id);
-  res.json(full);
+  res.json(analysis);
 });

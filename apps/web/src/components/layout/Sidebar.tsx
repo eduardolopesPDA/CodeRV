@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { FolderGit2, Users, X } from "lucide-react";
+import { FolderGit2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Avatar } from "@/components/ui/Avatar";
@@ -8,7 +8,6 @@ import { Logo } from "./Logo";
 
 const NAV_ITEMS = [
   { to: "/projects", label: "Projetos", icon: FolderGit2 },
-  { to: "/times", label: "Times", icon: Users },
 ];
 
 interface SidebarProps {

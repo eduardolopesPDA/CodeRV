@@ -49,7 +49,7 @@ export function ProjectLayout() {
     return (
       <div className="space-y-6">
         <ErrorState
-          message="Não consegui abrir este projeto. Ele pode não existir mais, ou você não faz parte do time."
+          message="Não consegui abrir este projeto. Ele pode não existir mais."
           onRetry={() => void projectQuery.refetch()}
         />
         <p className="text-center text-[13px]">

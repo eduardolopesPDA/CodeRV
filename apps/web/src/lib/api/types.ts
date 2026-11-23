@@ -2,7 +2,6 @@ export type Depth = "RAPIDA" | "PADRAO" | "DETALHADA";
 export type Severity = "BAIXA" | "MEDIA" | "ALTA";
 export type FindingSource = "STATIC_ANALYSIS" | "AI";
 export type FindingClassification = "tecnico" | "estilo" | "sugestao";
-export type Role = "OWNER" | "MEMBER";
 export type AnalysisCategory =
   | "bugs"
   | "seguranca"
@@ -26,24 +25,8 @@ export interface AuthUser {
   name: string;
 }
 
-export interface TeamMember {
-  id: string;
-  userId: string;
-  teamId: string;
-  role: Role;
-  user?: { id: string; name: string; email: string };
-}
-
-export interface Team {
-  id: string;
-  name: string;
-  createdAt: string;
-  members?: TeamMember[];
-}
-
 export interface Project {
   id: string;
-  teamId: string;
   name: string;
   description: string | null;
   createdAt: string;
@@ -52,7 +35,6 @@ export interface Project {
 export type ProjectPatch = Partial<Pick<Project, "name" | "description">>;
 
 export interface ProjectInput {
-  teamId: string;
   name: string;
   description?: string;
 }

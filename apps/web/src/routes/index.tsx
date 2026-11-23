@@ -4,7 +4,6 @@ import { RegisterPage } from "@/features/auth/RegisterPage";
 import { ProjectsPage } from "@/features/projects/ProjectsPage";
 import { ProjectLayout } from "@/features/projects/ProjectLayout";
 import { AnalysisPage } from "@/features/analysis/AnalysisPage";
-import { TeamsPage } from "@/features/teams/TeamsPage";
 import { NotFoundPage } from "@/features/NotFoundPage";
 import { PublicOnlyRoute, ProtectedRoute } from "./guards";
 
@@ -32,7 +31,6 @@ export const router = createBrowserRouter([
           { path: "revisao", element: <AnalysisPage /> },
         ],
       },
-      { path: "/times", element: <TeamsPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

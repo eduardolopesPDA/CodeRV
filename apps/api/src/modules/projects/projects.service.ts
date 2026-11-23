@@ -7,25 +7,20 @@ export interface ProjectInput {
 
 export async function listProjectsForUser(userId: string) {
   return prisma.project.findMany({
-    where: { team: { members: { some: { userId } } } },
+    where: { userId },
     orderBy: { createdAt: "desc" },
   });
 }
 
-export async function getProjectById(projectId: string) {
-  return prisma.project.findUnique({ where: { id: projectId } });
+// Retorna null tanto para projeto inexistente quanto para projeto de outro
+// usuário, para não revelar a existência de projetos alheios.
+export async function getUserProject(projectId: string, userId: string) {
+  return prisma.project.findFirst({ where: { id: projectId, userId } });
 }
 
-export async function isTeamMember(teamId: string, userId: string) {
-  const membership = await prisma.teamMember.findUnique({
-    where: { userId_teamId: { userId, teamId } },
-  });
-  return membership !== null;
-}
-
-export async function createProject(teamId: string, input: ProjectInput) {
+export async function createProject(userId: string, input: ProjectInput) {
   return prisma.project.create({
-    data: { teamId, ...input },
+    data: { userId, ...input },
   });
 }
 

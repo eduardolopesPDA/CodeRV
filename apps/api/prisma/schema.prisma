@@ -7,11 +7,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum Role {
-  OWNER
-  MEMBER
-}
-
 enum Depth {
   RAPIDA
   PADRAO
@@ -30,39 +25,20 @@ enum FindingSource {
 }
 
 model User {
-  id           String       @id @default(uuid())
-  email        String       @unique
+  id           String    @id @default(uuid())
+  email        String    @unique
   name         String
   passwordHash String
-  memberships  TeamMember[]
-  createdAt    DateTime     @default(now())
-}
-
-model Team {
-  id        String       @id @default(uuid())
-  name      String
-  members   TeamMember[]
-  projects  Project[]
-  createdAt DateTime     @default(now())
-}
-
-model TeamMember {
-  id     String @id @default(uuid())
-  userId String
-  teamId String
-  role   Role   @default(MEMBER)
-  user   User   @relation(fields: [userId], references: [id])
-  team   Team   @relation(fields: [teamId], references: [id])
-
-  @@unique([userId, teamId])
+  projects     Project[]
+  createdAt    DateTime  @default(now())
 }
 
 model Project {
   id          String     @id @default(uuid())
-  teamId      String
+  userId      String
   name        String
   description String?
-  team        Team       @relation(fields: [teamId], references: [id])
+  user        User       @relation(fields: [userId], references: [id])
   analyses    Analysis[]
   createdAt   DateTime   @default(now())
 }

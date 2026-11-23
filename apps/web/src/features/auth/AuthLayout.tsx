@@ -6,21 +6,21 @@ import { Surface } from "@/components/ui/Surface";
 const PILLARS = [
   {
     icon: CheckCheck,
-    title: "Regras como fonte de verdade",
+    title: "Revisão em segundos",
     description:
-      "A IA não inventa convenções: ela compara o código com as regras que o seu time cadastrou.",
+      "Cole o código, escolha a profundidade e as categorias e receba os achados com sugestão de correção.",
   },
   {
     icon: GitBranch,
     title: "Estática + IA no mesmo relatório",
     description:
-      "ESLint e Ruff entregam o óbvio; a IA entra onde o linter não alcança — com contexto do projeto.",
+      "ESLint e Ruff entregam o óbvio; a IA entra onde o linter não alcança, sem repetir o que ele já apontou.",
   },
   {
     icon: Sparkles,
-    title: "Dúvidas viram contexto permanente",
+    title: "Histórico por projeto",
     description:
-      "Achados de severidade alta bloqueiam até serem esclarecidos, e as respostas ficam no projeto.",
+      "Cada revisão fica salva no projeto para você voltar a ela depois.",
   },
 ];
 
@@ -60,11 +60,11 @@ export function AuthLayout({
             Revisão de código
           </p>
           <h1 className="mt-4 text-balance text-4xl font-bold leading-[1.1] tracking-tight text-ink">
-            Seu código revisado com as regras do seu time.
+            Seu código revisado em segundos.
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-muted">
-            Análise estática e IA trabalhando juntas — sempre ancoradas no
-            contexto e nas convenções que vocês cadastraram.
+            Análise estática e IA trabalhando juntas para apontar bugs, falhas
+            de segurança e melhorias.
           </p>
 
           <ul className="mt-10 space-y-5">
@@ -87,7 +87,7 @@ export function AuthLayout({
         </div>
 
         <p className="relative text-xs text-subtle">
-          Análise estática · IA · Regras versionadas · Times
+          Análise estática · IA · Histórico por projeto
         </p>
       </div>
 
