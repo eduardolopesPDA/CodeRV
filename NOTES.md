@@ -89,6 +89,7 @@ Removido de propósito, para o CodeRV virar um revisor simples:
 
 ## Possíveis próximos passos
 
+- **Em andamento**: ferramentas que a IA decide chamar (`find_text`, `type_check`, `check_package`, `submit_findings`) + loop de agente com até 3 chamadas, para reduzir falsos positivos e acertar a linha. Spec em `docs/specs/ia-tools-e-loops.md`.
 - Excluir revisões do histórico e paginar a lista (hoje devolve todas).
 - ESLint para TypeScript (hoje TS só passa pela IA).
 - Mostrar os nomes das categorias com acento na mensagem "Nada encontrado em ..." (hoje mostra a chave crua, ex. `seguranca`).
