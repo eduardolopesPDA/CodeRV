@@ -70,6 +70,10 @@ export const SOURCE_LABELS: Record<FindingSource, string> = {
   STATIC_ANALYSIS: "Análise estática",
 };
 
+// Provedor que recebe o código nas análises; aparece no aviso de privacidade.
+// Trocar para "Anthropic" junto com a migração (docs/specs/coderv-com-claude.md, passo 2).
+export const AI_PROVIDER_NAME = "Groq";
+
 export const LANGUAGES = [
   { value: "javascript", label: "JavaScript" },
   { value: "typescript", label: "TypeScript" },

@@ -1,4 +1,4 @@
-import { Play, Zap } from "lucide-react";
+import { Info, Play, Zap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
@@ -17,6 +17,7 @@ import {
   CATEGORY_LABELS,
   DEPTH_DESCRIPTIONS,
   DEPTH_LABELS,
+  AI_PROVIDER_NAME,
   LANGUAGES,
 } from "@/lib/labels";
 
@@ -117,6 +118,10 @@ export function AnalysisConfigPanel({
         <p className="flex items-start gap-2 text-[11px] leading-relaxed text-subtle">
           <Zap className="mt-0.5 h-3.5 w-3.5 shrink-0 text-papaya-400" />
           Análises com IA têm um limite de 15 chamadas a cada 15 minutos.
+        </p>
+        <p className="flex items-start gap-2 text-[11px] leading-relaxed text-subtle">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-subtle" />
+          O código é enviado à API da {AI_PROVIDER_NAME} para a análise.
         </p>
 
         {overLimit ? (
