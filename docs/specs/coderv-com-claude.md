@@ -87,7 +87,8 @@ POST /projects/:id/analyses  { code, language, depth, categories, shortenings, n
 
 ### 6.1 Cliente e credenciais
 
-- Dependência nova em `apps/api`: `@anthropic-ai/sdk`. Sai `groq-sdk`.
+- Dependência nova em `apps/api`: `@anthropic-ai/sdk` (o spike usou a 1.20.0). Sai `groq-sdk`.
+- **Zod precisa subir para ≥ 3.25 (ou 4)**. Os helpers do SDK (`betaZodTool`, `zodOutputFormat`) importam `zod/v4`, e a API está em `zod ^3.23`, que não tem esse caminho (achado do spike).
 - Credencial: `ANTHROPIC_API_KEY` em `apps/api/.env` (substitui `LLM_API_KEY`), lida automaticamente por `new Anthropic()`. **Nunca no código nem no chat.** Em desenvolvimento também funciona a credencial do `ant auth login`, que o SDK lê sozinho.
 - Modelo em uma constante (`MODEL = "claude-haiku-5-5"`), sem sufixo de data.
 
@@ -105,8 +106,10 @@ POST /projects/:id/analyses  { code, language, depth, categories, shortenings, n
 
 ### 6.3 O loop
 
-- Usar o **Tool Runner** do SDK TypeScript (`client.beta.messages.toolRunner` + `betaZodTool`), que já reaproveita o Zod do projeto, com `max_iterations` da tabela acima.
-  - Ele é *beta*. Se o spike (§12, passo 0) mostrar que não combina bem com `output_config.format`, cair para o **loop manual** documentado pela Anthropic.
+- Usar o **Tool Runner** do SDK TypeScript (`client.beta.messages.toolRunner` + `betaZodTool`), que já reaproveita o Zod do projeto, com `max_iterations` da tabela acima. **Validado no spike** (§15): funciona junto com `output_config.format` e com tools `strict`.
+  - O runner devolve a mensagem final **sem** `parsed_output`. O JSON final é lido do bloco de texto e validado com o nosso schema Zod.
+  - **`thread: false`**. Por padrão o runner usa *message threads*, em que a Anthropic guarda a conversa por um curto período entre as rodadas. No spike isso não trouxe ganho de tempo nem de custo, então desligamos, para não manter dados do usuário do lado da Anthropic além do necessário.
+  - Ele é *beta*. Se uma versão futura do SDK quebrar algo, a alternativa é o loop manual documentado pela Anthropic.
 - `tool_choice: auto`. Usamos `auto` em vez de forçar uma tool porque, no Haiku 5.5, forçar uma chamada faz o modelo pular o pensamento.
 - **Ferramentas em paralelo**: quando o Claude pedir várias tools na mesma rodada, executar todas e devolver **todos os resultados numa única mensagem**.
 - Erro de tool vira `tool_result` com `is_error: true` e nunca derruba a análise.
@@ -172,12 +175,12 @@ Todas com `strict: true` e `additionalProperties: false`, definidas com Zod (`be
 
 Detalhes que vêm da spec anterior:
 
-- **`type_check`**: TypeScript Compiler API em memória, `noEmit`, com `checkJs` para JavaScript. Filtra "módulo não encontrado" (ruído de trecho isolado). `typescript` passa de `devDependencies` para `dependencies` na API.
+- **`type_check`**: TypeScript Compiler API em memória, `noEmit`, com `checkJs` para JavaScript. Filtra "módulo não encontrado" e tipos do Node ausentes (códigos 2307, 2792, 7016, 2580 e 2591, ruído de trecho isolado). `typescript` passa de `devDependencies` para `dependencies` na API, **fixado em `^5`**: o TypeScript 7 (versão nativa) tirou a Compiler API clássica do pacote (achado do spike). O protótipo do spike funcionou e pode ser reaproveitado.
 - **`check_package`**: `POST https://api.osv.dev/v1/query` com timeout de 5s e cache de 1h. Envia **só** ecossistema, nome e versão, nunca código.
 
 ## 9. Saída da IA (JSON final)
 
-Validada com Zod e enviada como `output_config.format` (helper `zodOutputFormat`).
+Enviada como `output_config.format` (helper `zodOutputFormat`) e validada com o mesmo schema Zod ao ler a resposta, porque o Tool Runner não faz o parse (§6.3).
 
 ```ts
 {
@@ -304,7 +307,7 @@ Todos os endpoints novos filtram pelo dono **na própria consulta** e respondem 
 
 ## 12. Plano de implementação (commits pequenos, builds passando em cada um)
 
-0. **Spike** (script descartável, fora do commit): Haiku 5.5 + Tool Runner + `output_config.format` + tools com `strict`, para medir tokens e latência de uma análise real.
+0. **Spike** (script descartável, fora do commit): Haiku 5.5 + Tool Runner + `output_config.format` + tools com `strict`, para medir tokens e latência de uma análise real. **Feito em 2026-12-13**, resultados no §15.
 1. **Harness de avaliação** (`apps/api/eval`, como na spec anterior), com casos novos:
    - código encurtável;
    - código já enxuto (não deveria sugerir nada);
@@ -312,7 +315,7 @@ Todos os endpoints novos filtram pelo dono **na própria consulta** e respondem 
    - projeto com histórico de problema recorrente.
 
    Medir a base de comparação no pipeline atual (Groq) para comparar. Substitui os dois `test-*.ts` antigos.
-2. **Trocar o provedor**: Claude numa chamada só, mesma saída de hoje (paridade). Remover `groq-sdk` e `LLM_API_KEY`. Trocar `AI_PROVIDER_NAME` para `"Anthropic"`, o que atualiza o aviso de privacidade.
+2. **Trocar o provedor**: Claude numa chamada só, mesma saída de hoje (paridade). Subir o Zod (§6.1). Remover `groq-sdk` e `LLM_API_KEY`. Trocar `AI_PROVIDER_NAME` para `"Anthropic"`, o que atualiza o aviso de privacidade.
 3. **Loop de ferramentas** + `find_text` + ancoragem por `snippet` + rodada de correção.
 4. `type_check` e `check_package`.
 5. **Contexto do projeto**: schema, API e aba Contexto, com o aviso de privacidade (§10.3).
@@ -325,7 +328,7 @@ Do passo 3 em diante, cada passo só fica se o eval não piorar.
 
 ## 13. Critérios de aceite
 
-- **Custo**: mediana ≤ **US$ 0,02 por análise** no eval, medida pelo `usage` real. A estimativa inicial é de US$ 0,005 a 0,02.
+- **Custo**: mediana ≤ **US$ 0,02 por análise** no eval, medida pelo `usage` real. No spike ficou entre US$ 0,0017 e 0,0042 (§15).
 - **Prompt**: nenhum acima de 100K tokens.
 - **Prazo**: 95% das análises do eval terminam em até 45s; nenhuma passa de 75s.
 - **Achados**: acerto de linha ≥ 95%. Falsos positivos nas "iscas" do eval pelo menos 50% abaixo da base de comparação da Groq.
@@ -337,9 +340,36 @@ Do passo 3 em diante, cada passo só fica se o eval não piorar.
 
 ## 14. Questões em aberto
 
-- O Tool Runner (beta) funciona junto com `output_config.format` e devolve o JSON parseado, ou o loop precisa ser manual? Resposta no spike.
-- `effort` por profundidade (`low` / `medium` / `high`): calibrar no eval. A doc recomenda testar dois ou três níveis.
+- `effort` por profundidade: o spike confirmou `low` / `medium` / `high` num caso só; confirmar no eval com mais casos.
 - Guardar `aiUsage` no banco é suficiente para acompanhar custo, ou vale um painel? (Por ora, só registro.)
+
+## 15. Resultados do spike (2026-12-13)
+
+Um caso de teste em TypeScript (43 linhas) com:
+- 4 problemas plantados: *off-by-one*, SQL concatenado, erro de digitação de propriedade e comparação que o compilador rejeita;
+- 2 trechos encurtáveis (`forEach` + flag → `.some()`, laço → `.filter()`);
+- contexto do projeto e histórico simulado.
+
+Modelo `claude-haiku-5-5`, `max_iterations: 4`.
+
+| Configuração | Tempo | Rodadas | Custo (US$) | Achados (linha certa) | Encurtações válidas | Próximos passos |
+|---|---|---|---|---|---|---|
+| `medium`, com thread | 21,8s | 2 | 0,0023 | 4 (4/4) | 1/1 | 5 |
+| `medium`, `thread: false` | 20,2s | 2 | 0,0022 | 4 (4/4) | 1/1 | 2 |
+| `low` | 14,1s | 2 | 0,0017 | 4 (4/4) | 1/1 | 3 |
+| `high` | 33,8s | 3 | 0,0042 | 4 (4/4) | 2/2 | 5 |
+
+O que isso mostra:
+
+- **O desenho funciona.** Todas as 4 rodadas:
+  - devolveram JSON válido de primeira;
+  - acharam os 4 problemas com a linha certa (ancoragem 16/16);
+  - sugeriram só encurtações que passaram nas três checagens do §9.1. Uma delas ainda eliminou um erro de tipo.
+- **A IA usa as ferramentas sozinha e em paralelo.** Ela chamou `type_check` para confirmar erros e testar a encurtação, e `project_history` antes de marcar recorrência. O SQL concatenado saiu como **recorrente** e citando a convenção do contexto do projeto. Ela também evitou repetir um próximo passo que o histórico mostrava já ter sido sugerido.
+- **O cache funciona**: a partir da segunda rodada, o prefixo (tools + instruções + contexto) é lido do cache.
+- **Custo de 5 a 10 vezes menor que a estimativa** e tempo dentro do critério (≤ 45s), inclusive em `high`.
+- **Thread não ajudou**: tempo e custo praticamente iguais. Daí o `thread: false` (§6.3).
+- **Limite do teste**: foi um caso só, uma execução por configuração. Quem confirma os números é o eval (passo 1). Em `low` e `medium`, a troca do laço por `.filter()` não foi sugerida; só `high` pegou as duas encurtações.
 
 ## Referências
 
