@@ -11,7 +11,7 @@ import {
 } from "./llm-client";
 import { estimateCostUsd } from "./pricing";
 import { AI_OUTPUT_FORMAT, aiAnalysisResponseSchema, AiFinding } from "./schema";
-import { runTool, toolsFor } from "./tools";
+import { runTool, ToolContext, toolsFor } from "./tools";
 
 // Loop de revisão (docs/specs/coderv-com-claude.md, §6.3): a IA chama as ferramentas
 // quando quer, até `maxRounds` chamadas à API. Na última rodada as ferramentas são
@@ -23,6 +23,7 @@ export interface ReviewLoopInput {
   user: string;
   code: string;
   language: string;
+  history: ToolContext["history"];
   effort: Effort;
   maxRounds: number;
 }
@@ -79,8 +80,8 @@ export async function runReviewLoop(input: ReviewLoopInput): Promise<ReviewLoopR
   const client = getClient();
   const signal = AbortSignal.timeout(ANALYSIS_DEADLINE_MS);
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: input.user }];
-  const tools = toolsFor(input.language).map((tool) => tool.definition);
-  const toolContext = { code: input.code, language: input.language };
+  const toolContext: ToolContext = { code: input.code, language: input.language, history: input.history };
+  const tools = toolsFor(toolContext).map((tool) => tool.definition);
   const toolCalls: Record<string, number> = {};
   let usage: TokenUsage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
   let costUsd: number | null = 0;
@@ -129,7 +130,10 @@ export async function runReviewLoop(input: ReviewLoopInput): Promise<ReviewLoopR
       .join("");
     if (!text) throw new Error(`Resposta da LLM sem texto (stop_reason: ${response.stop_reason})`);
 
-    const { accepted, rejected } = anchorFindings(input.code, parseFindings(text));
+    // "Recorrente" sem ter olhado o histórico é palpite: vira false (§7.2).
+    const consultedHistory = Boolean(toolCalls.project_history);
+    const findings = parseFindings(text).map((finding) => ({ ...finding, recurring: finding.recurring && consultedHistory }));
+    const { accepted, rejected } = anchorFindings(input.code, findings);
     if (rejected.length > 0 && !correctionSent && !lastRound) {
       correctionSent = true;
       messages.push({ role: "user", content: correctionMessage(rejected) });

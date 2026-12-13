@@ -1,20 +1,23 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod/v4";
+import { summarizeProjectHistory } from "../project-history";
 import { checkPackage } from "./osv";
 import { CheckedLanguage, typeCheck } from "./type-check";
 
 // Ferramentas que a IA pode chamar durante a revisão (docs/specs/coderv-com-claude.md, §8).
-// Rodam no nosso servidor, sobre o código da análise; nada sai daqui.
+// Rodam no nosso servidor; só o check_package consulta um serviço externo (OSV.dev).
 
 export interface ToolContext {
   code: string;
   language: string;
+  // Projeto da análise; null quando a revisão roda fora de um projeto (eval).
+  history: { projectId: string; previousAnalyses: number } | null;
 }
 
 interface ReviewTool {
   definition: Anthropic.Tool;
-  // Linguagens em que a ferramenta é oferecida; sem a lista, vale para todas.
-  languages?: readonly string[];
+  // Se a ferramenta é oferecida nesta análise; sem a função, vale sempre.
+  isAvailable?(ctx: ToolContext): boolean;
   run(input: unknown, ctx: ToolContext): unknown;
 }
 
@@ -72,7 +75,7 @@ const typeCheckTool: ReviewTool = {
       additionalProperties: false,
     },
   },
-  languages: CHECKED_LANGUAGES,
+  isAvailable: ({ language }) => (CHECKED_LANGUAGES as readonly string[]).includes(language),
   run(input, { code, language }) {
     const parsed = typeCheckInput.parse(input);
     return typeCheck(parsed.code ?? code, language as CheckedLanguage);
@@ -109,23 +112,55 @@ const checkPackageTool: ReviewTool = {
     },
   },
   // Só as linguagens cujos gerenciadores o OSV cobre aqui (npm e PyPI).
-  languages: ["javascript", "typescript", "python"],
+  isAvailable: ({ language }) => ["javascript", "typescript", "python"].includes(language),
   run(input) {
     const { ecosystem, name, version } = checkPackageInput.parse(input);
     return checkPackage(ecosystem, name, version);
   },
 };
 
-const REVIEW_TOOLS: ReviewTool[] = [findText, typeCheckTool, checkPackageTool];
+const CATEGORIES = ["bugs", "seguranca", "performance", "legibilidade", "boas_praticas"] as const;
+const projectHistoryInput = z.object({ category: z.enum(CATEGORIES).nullable() });
 
-export function toolsFor(language: string): ReviewTool[] {
-  return REVIEW_TOOLS.filter((tool) => !tool.languages || tool.languages.includes(language));
+const projectHistoryTool: ReviewTool = {
+  definition: {
+    name: "project_history",
+    description:
+      "Resume as últimas 10 revisões deste projeto: achados por categoria, regras do linter que mais se repetem " +
+      "e os achados de IA das últimas 3 revisões (severidade, categoria, linha e descrição). " +
+      "Use para saber se um problema já apareceu antes, antes de marcar um achado como recorrente. " +
+      "Não traz o código das revisões anteriores.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        // A API não aceita enum junto com type: ["string", "null"]; anyOf resolve.
+        category: {
+          anyOf: [{ type: "string", enum: [...CATEGORIES] }, { type: "null" }],
+          description: "Filtra por categoria, ou null para todas.",
+        },
+      },
+      required: ["category"],
+      additionalProperties: false,
+    },
+  },
+  isAvailable: ({ history }) => (history?.previousAnalyses ?? 0) > 0,
+  run(input, { history }) {
+    const { category } = projectHistoryInput.parse(input);
+    return summarizeProjectHistory(history!.projectId, category);
+  },
+};
+
+const REVIEW_TOOLS: ReviewTool[] = [findText, typeCheckTool, checkPackageTool, projectHistoryTool];
+
+export function toolsFor(ctx: ToolContext): ReviewTool[] {
+  return REVIEW_TOOLS.filter((tool) => !tool.isAvailable || tool.isAvailable(ctx));
 }
 
 // Erro de ferramenta vira tool_result com is_error: a IA lê o erro e segue; a análise não cai.
 export async function runTool(block: Anthropic.ToolUseBlock, ctx: ToolContext): Promise<Anthropic.ToolResultBlockParam> {
   try {
-    const tool = toolsFor(ctx.language).find((candidate) => candidate.definition.name === block.name);
+    const tool = toolsFor(ctx).find((candidate) => candidate.definition.name === block.name);
     if (!tool) throw new Error(`ferramenta desconhecida: ${block.name}`);
     const output = JSON.stringify(await tool.run(block.input, ctx));
     return { type: "tool_result", tool_use_id: block.id, content: output.slice(0, MAX_RESULT_CHARS) };

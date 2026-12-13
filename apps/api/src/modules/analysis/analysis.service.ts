@@ -2,6 +2,7 @@ import { prisma } from "../../infra/prisma/client";
 import { runAiAnalysis } from "./ai/ai-analyzer";
 import type { ProjectContext } from "./ai/prompt";
 import type { ReviewLoopResult } from "./ai/review-loop";
+import type { ToolContext } from "./ai/tools";
 import { getAnalyzerForLanguage } from "./analyzers";
 import type { StaticFinding } from "./analyzers/analyzer.interface";
 import { filterDuplicateAiFindings } from "./dedupe-ai-findings";
@@ -13,7 +14,7 @@ export interface ReviewFinding {
   description: string;
   suggestion?: string | null;
   source: "STATIC_ANALYSIS" | "AI";
-  metadata?: { ruleId?: string; snippet?: string | null; lineCorrected?: boolean };
+  metadata?: { ruleId?: string; snippet?: string | null; lineCorrected?: boolean; recurring?: boolean };
 }
 
 export interface CreateAnalysisInput {
@@ -22,6 +23,7 @@ export interface CreateAnalysisInput {
   depth: "RAPIDA" | "PADRAO" | "DETALHADA";
   categories: string[];
   projectContext?: ProjectContext;
+  history?: ToolContext["history"];
 }
 
 // Pipeline de revisão sem persistência (linter + IA + deduplicação).
@@ -62,23 +64,30 @@ export async function reviewCode(
     description: finding.description,
     suggestion: finding.suggestion ?? null,
     source: "AI" as const,
-    metadata: { snippet: finding.snippet, lineCorrected: finding.lineCorrected },
+    metadata: { snippet: finding.snippet, lineCorrected: finding.lineCorrected, recurring: finding.recurring },
   }));
 
   return { findings: [...staticFindingsData, ...aiFindingsData], ai, durationMs: Date.now() - startedAt };
 }
 
-async function loadProjectContext(projectId: string): Promise<ProjectContext> {
+async function loadProject(projectId: string): Promise<Pick<CreateAnalysisInput, "projectContext" | "history">> {
   const project = await prisma.project.findUniqueOrThrow({
     where: { id: projectId },
-    select: { context: true, files: { select: { path: true, content: true }, orderBy: { createdAt: "asc" } } },
+    select: {
+      context: true,
+      files: { select: { path: true, content: true }, orderBy: { createdAt: "asc" } },
+      _count: { select: { analyses: true } },
+    },
   });
-  return { description: project.context, files: project.files };
+  return {
+    projectContext: { description: project.context, files: project.files },
+    history: { projectId, previousAnalyses: project._count.analyses },
+  };
 }
 
 // A rota já conferiu que o projeto é do usuário antes de chamar.
 export async function createAnalysis(projectId: string, input: CreateAnalysisInput) {
-  const review = await reviewCode({ ...input, projectContext: await loadProjectContext(projectId) });
+  const review = await reviewCode({ ...input, ...(await loadProject(projectId)) });
 
   const analysis = await prisma.analysis.create({
     data: {

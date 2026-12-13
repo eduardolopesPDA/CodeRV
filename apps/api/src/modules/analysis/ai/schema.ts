@@ -10,6 +10,8 @@ export const aiFindingSchema = z.object({
   snippet: z.string().nullable(),
   description: z.string(),
   suggestion: z.string().nullable(),
+  // Só vale se a IA consultou project_history nesta análise (ai/review-loop.ts).
+  recurring: z.boolean(),
 });
 
 export const aiAnalysisResponseSchema = z.object({
