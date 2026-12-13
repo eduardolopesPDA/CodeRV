@@ -315,7 +315,7 @@ Todos os endpoints novos filtram pelo dono **na própria consulta** e respondem 
    - projeto com histórico de problema recorrente.
 
    Medir a base de comparação no pipeline atual (Groq) para comparar. Substitui os dois `test-*.ts` antigos.
-2. **Trocar o provedor**: Claude numa chamada só, mesma saída de hoje (paridade). Subir o Zod (§6.1). Remover `groq-sdk` e `LLM_API_KEY`. Trocar `AI_PROVIDER_NAME` para `"Anthropic"`, o que atualiza o aviso de privacidade.
+2. **Trocar o provedor**: Claude numa chamada só, mesma saída de hoje (paridade). Subir o Zod (§6.1). Remover `groq-sdk` e `LLM_API_KEY`. **Feito em 2026-12-13.** Como a chave da Groq foi substituída, este passo veio antes do eval, e a base de comparação do eval passa a ser esta chamada única do Claude, não a Groq. Trocar `AI_PROVIDER_NAME` para `"Anthropic"`, o que atualiza o aviso de privacidade.
 3. **Loop de ferramentas** + `find_text` + ancoragem por `snippet` + rodada de correção.
 4. `type_check` e `check_package`.
 5. **Contexto do projeto**: schema, API e aba Contexto, com o aviso de privacidade (§10.3).

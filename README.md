@@ -7,7 +7,7 @@ O CodeRV é um revisor de código simples: você cria um projeto, cola o código
 - **Frontend**: React + TypeScript + Vite + Tailwind CSS + Monaco Editor + TanStack Query (`apps/web`)
 - **Backend**: Node.js + TypeScript + Express (`apps/api`)
 - **Banco de dados**: PostgreSQL + Prisma (via Docker Compose)
-- **IA**: Groq (`openai/gpt-oss-120b`), via `groq-sdk`
+- **IA**: Claude Haiku 5.5 (`claude-haiku-5-5`), via `@anthropic-ai/sdk`
 - **Monorepo**: npm workspaces (`apps/web`, `apps/api`)
 
 ## Como funciona
@@ -24,7 +24,7 @@ npm install
 docker compose up -d          # sobe o Postgres (precisa do Docker Desktop aberto)
 
 # apps/api/.env precisa ter:
-#   DATABASE_URL, JWT_SECRET, WEB_ORIGIN, LLM_API_KEY (chave do Groq)
+#   DATABASE_URL, JWT_SECRET, WEB_ORIGIN, ANTHROPIC_API_KEY (chave da API da Anthropic)
 
 cd apps/api && npx prisma migrate dev   # só na primeira vez / após mudar o schema
 npm run dev:api    # API na porta 3333

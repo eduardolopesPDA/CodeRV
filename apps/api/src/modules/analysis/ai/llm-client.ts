@@ -1,41 +1,46 @@
-import Groq from "groq-sdk";
-import { AI_ANALYSIS_JSON_SCHEMA } from "./schema";
+import Anthropic from "@anthropic-ai/sdk";
+import { AI_OUTPUT_FORMAT } from "./schema";
 
-const LLM_TIMEOUT_MS = 60_000;
-const MODEL = "openai/gpt-oss-120b";
+export const MODEL = "claude-haiku-5-5";
+const REQUEST_TIMEOUT_MS = 60_000;
+// Prazo total da análise, retries do SDK incluídos (o front espera até 90s).
+const ANALYSIS_DEADLINE_MS = 75_000;
 
-let client: Groq | null = null;
+export type Effort = "low" | "medium" | "high";
 
-function getClient(): Groq {
-  const apiKey = process.env.LLM_API_KEY ?? process.env.GROQ_API_KEY;
-  if (!apiKey) {
-    throw new Error("LLM_API_KEY (ou GROQ_API_KEY) env var é obrigatória para rodar a análise de IA");
-  }
-  if (!client) {
-    client = new Groq({ apiKey });
-  }
+export class AiRefusalError extends Error {}
+
+let client: Anthropic | null = null;
+
+// A credencial vem de ANTHROPIC_API_KEY (ou do login da CLI `ant`), resolvida pelo SDK.
+function getClient(): Anthropic {
+  client ??= new Anthropic({ timeout: REQUEST_TIMEOUT_MS });
   return client;
 }
 
-export async function callLLM(systemPrompt: string, userPrompt: string): Promise<string> {
-  const groq = getClient();
-  const completion = await groq.chat.completions.create(
+export async function callLLM(systemPrompt: string, userPrompt: string, effort: Effort): Promise<string> {
+  const response = await getClient().messages.create(
     {
       model: MODEL,
-      max_completion_tokens: 4096,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-      response_format: { type: "json_schema", json_schema: AI_ANALYSIS_JSON_SCHEMA },
+      max_tokens: 16000,
+      system: systemPrompt,
+      messages: [{ role: "user", content: userPrompt }],
+      output_config: { effort, format: AI_OUTPUT_FORMAT },
     },
-    { timeout: LLM_TIMEOUT_MS }
+    { signal: AbortSignal.timeout(ANALYSIS_DEADLINE_MS) }
   );
 
-  const content = completion.choices[0]?.message?.content;
-  if (!content) {
-    throw new Error("Resposta da LLM não contém conteúdo de texto");
+  if (response.stop_reason === "refusal") {
+    throw new AiRefusalError("A IA recusou a análise deste código");
   }
 
-  return content;
+  const text = response.content
+    .filter((block): block is Anthropic.TextBlock => block.type === "text")
+    .map((block) => block.text)
+    .join("");
+  if (!text) {
+    throw new Error(`Resposta da LLM sem texto (stop_reason: ${response.stop_reason})`);
+  }
+
+  return text;
 }

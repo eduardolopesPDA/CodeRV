@@ -1,22 +1,27 @@
 import { Response, Router } from "express";
-import Groq from "groq-sdk";
+import Anthropic from "@anthropic-ai/sdk";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { AuthenticatedRequest, requireAuth } from "../auth/auth.middleware";
 import { getUserProject } from "../projects/projects.service";
+import { AiRefusalError } from "./ai/llm-client";
 import { createAnalysis, getUserAnalysis, listProjectAnalyses } from "./analysis.service";
 
 function respondToKnownAiError(err: unknown, res: Response): boolean {
-  if (err instanceof Groq.APIConnectionTimeoutError) {
+  if (err instanceof Anthropic.APIConnectionTimeoutError || err instanceof Anthropic.APIUserAbortError) {
     res.status(504).json({ error: "AI_TIMEOUT" });
     return true;
   }
-  if (err instanceof Groq.RateLimitError) {
+  if (err instanceof Anthropic.RateLimitError) {
     res.status(429).json({ error: "AI_PROVIDER_RATE_LIMITED" });
     return true;
   }
-  if (err instanceof Error && err.message.includes("LLM_API_KEY")) {
+  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.CredentialsError) {
     res.status(503).json({ error: "AI_NOT_CONFIGURED" });
+    return true;
+  }
+  if (err instanceof AiRefusalError) {
+    res.status(422).json({ error: "AI_REFUSED" });
     return true;
   }
   return false;

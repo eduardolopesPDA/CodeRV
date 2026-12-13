@@ -1,20 +1,19 @@
-import { callLLM as defaultCallLLM } from "./llm-client";
+import { callLLM as defaultCallLLM, Effort } from "./llm-client";
 import { buildSystemPrompt, buildUserPrompt, BuildUserPromptInput } from "./prompt";
 import { aiAnalysisResponseSchema, AiFinding } from "./schema";
 
-export type LlmCaller = (systemPrompt: string, userPrompt: string) => Promise<string>;
+export type LlmCaller = (systemPrompt: string, userPrompt: string, effort: Effort) => Promise<string>;
 
-function extractJson(raw: string): string {
-  const fencedMatch = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
-  return fencedMatch ? fencedMatch[1].trim() : raw.trim();
-}
+const EFFORT_BY_DEPTH: Record<string, Effort> = {
+  RAPIDA: "low",
+  PADRAO: "medium",
+  DETALHADA: "high",
+};
 
 function parseFindings(raw: string): AiFinding[] {
-  const json = extractJson(raw);
-
   let parsedJson: unknown;
   try {
-    parsedJson = JSON.parse(json);
+    parsedJson = JSON.parse(raw);
   } catch (err) {
     throw new Error(`Resposta da LLM não é um JSON válido: ${(err as Error).message}`);
   }
@@ -24,15 +23,17 @@ function parseFindings(raw: string): AiFinding[] {
     throw new Error(`Resposta da LLM não corresponde ao formato esperado: ${result.error.message}`);
   }
 
-  return result.data.findings;
+  // Linha inválida (0 ou negativa) vira "arquivo todo" em vez de derrubar a análise.
+  return result.data.findings.map((finding) => ({
+    ...finding,
+    line: finding.line !== null && finding.line > 0 ? finding.line : null,
+  }));
 }
 
 export async function runAiAnalysis(
   input: BuildUserPromptInput,
   callLLM: LlmCaller = defaultCallLLM
 ): Promise<AiFinding[]> {
-  const systemPrompt = buildSystemPrompt();
-  const userPrompt = buildUserPrompt(input);
-  const raw = await callLLM(systemPrompt, userPrompt);
+  const raw = await callLLM(buildSystemPrompt(), buildUserPrompt(input), EFFORT_BY_DEPTH[input.depth] ?? "medium");
   return parseFindings(raw);
 }

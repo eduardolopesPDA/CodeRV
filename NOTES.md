@@ -13,7 +13,7 @@ Até 2026-11-23 o projeto era um revisor guiado por **regras de negócio** cadas
 - **Frontend**: React + TypeScript + Vite + Tailwind CSS + Monaco Editor + TanStack Query (`apps/web`)
 - **Backend**: Node.js + TypeScript + Express (`apps/api`)
 - **Banco**: PostgreSQL + Prisma (rodando via Docker Compose)
-- **IA**: Groq (`openai/gpt-oss-120b`, camada gratuita), via `groq-sdk`
+- **IA**: Claude Haiku 5.5 (`claude-haiku-5-5`), via `@anthropic-ai/sdk` (até 2026-12-13 era a Groq, `openai/gpt-oss-120b`)
 - **Monorepo**: npm workspaces (`apps/web`, `apps/api`)
 
 ## Como rodar
@@ -24,7 +24,7 @@ npm install
 docker compose up -d          # sobe o Postgres (precisa do Docker Desktop aberto)
 
 # apps/api/.env precisa ter:
-#   DATABASE_URL, JWT_SECRET, WEB_ORIGIN, LLM_API_KEY (chave do Groq)
+#   DATABASE_URL, JWT_SECRET, WEB_ORIGIN, ANTHROPIC_API_KEY (chave da API da Anthropic)
 
 cd apps/api && npx prisma migrate dev   # só na primeira vez / após mudar o schema
 npm run dev:api    # roda a API na porta 3333 (a partir da raiz)
@@ -49,7 +49,7 @@ npm run dev:web    # roda o front na porta 5173 (a partir da raiz)
 - `projects`: CRUD de projetos do usuário (só `name` e `description`). Acesso por `getUserProject(id, userId)`, que responde 404 tanto para projeto inexistente quanto de outro usuário.
 - `analysis`: o núcleo.
   - `analyzers/`: interface `Analyzer` com `EslintAnalyzer` (só `javascript`, via API do ESLint) e `RuffAnalyzer` (`python`, via subprocess — degrada graciosamente se o binário `ruff` não estiver instalado). Ambos devolvem `line` numérico.
-  - `ai/`: `prompt.ts` (revisor genérico; numera as linhas do código para a IA acertar `line` e pede respostas em pt-BR), `schema.ts` (JSON Schema estrito do Groq + validação Zod; `line` inválida vira `null` em vez de derrubar a análise), `llm-client.ts`, `ai-analyzer.ts`.
+  - `ai/`: `prompt.ts` (revisor genérico; numera as linhas do código para a IA acertar `line` e pede respostas em pt-BR), `schema.ts` (schema Zod em `zod/v4` enviado como `output_config.format`; em `ai-analyzer.ts`, `line` inválida vira `null` em vez de derrubar a análise), `llm-client.ts`, `ai-analyzer.ts`.
   - `dedupe-ai-findings.ts`: descarta achado da IA com mesma **linha e categoria** de um achado estático.
   - Endpoints: `POST /projects/:id/analyses`, `GET /projects/:id/analyses` (resumo para o histórico, com contagem por severidade e sem o código) e `GET /analyses/:id`.
   - Linguagens aceitas: lista fixa em `analysis.routes.ts` (JavaScript, TypeScript, Python, Java, Go, Rust, PHP, C#), espelhada em `LANGUAGES` no front.
@@ -62,12 +62,14 @@ Limites que precisam ser mantidos ao mexer na análise: 50k caracteres por códi
 
 Qualquer endpoint novo que toque projetos/análises precisa filtrar pelo dono (`project.userId`) — hoje isso é feito em uma única consulta (`{ id, userId }` / `{ id, project: { userId } }`).
 
-## IA (Groq)
+## IA (Claude)
 
-- Modelo: `openai/gpt-oss-120b` (gratuito, suporta JSON Schema estrito — a resposta é validada estruturalmente pelo próprio provedor, não só por instrução de prompt).
-- O modelo às vezes ignora a instrução de não duplicar achados estáticos — por isso o filtro determinístico em `dedupe-ai-findings.ts`.
-- Sem a instrução explícita de idioma no prompt, ele respondia em inglês.
-- Chave (`LLM_API_KEY`) fica em `apps/api/.env` — **nunca cole chaves de API direto no chat**, edite o `.env` direto.
+- Modelo: `claude-haiku-5-5` (US$ 0,10 / US$ 0,50 por milhão de tokens de entrada/saída com prompt até 100K tokens; acima disso a faixa é 5× mais cara). A resposta segue um JSON Schema garantido pela API (`output_config.format`) e é validada de novo com Zod.
+- Profundidade → `effort`: RÁPIDA `low`, PADRÃO `medium`, DETALHADA `high`. O pensamento adaptativo fica no padrão (ligado).
+- Erros: 429 → `AI_PROVIDER_RATE_LIMITED`; timeout ou prazo de 75s → `AI_TIMEOUT`; credencial ausente ou inválida → `AI_NOT_CONFIGURED`; `stop_reason: "refusal"` → `AI_REFUSED`.
+- Mesmo com JSON garantido, o filtro de duplicatas contra o linter (`dedupe-ai-findings.ts`) continua: ele é a garantia determinística de não repetir achados.
+- Chave (`ANTHROPIC_API_KEY`) fica em `apps/api/.env`. **Nunca cole chaves de API direto no chat**, edite o `.env` direto. A API é pré-paga: sem créditos, as chamadas falham.
+- Spike de 2026-12-13 (tools + JSON + contexto, ainda não implementado no app): ver §15 de `docs/specs/coderv-com-claude.md`.
 
 ## Frontend
 
