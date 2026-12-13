@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod/v4";
+import { checkPackage } from "./osv";
 import { CheckedLanguage, typeCheck } from "./type-check";
 
 // Ferramentas que a IA pode chamar durante a revisão (docs/specs/coderv-com-claude.md, §8).
@@ -78,7 +79,44 @@ const typeCheckTool: ReviewTool = {
   },
 };
 
-const REVIEW_TOOLS: ReviewTool[] = [findText, typeCheckTool];
+// Versão exata (sem ^, ~ ou faixas): o OSV só responde por versão.
+const checkPackageInput = z.object({
+  ecosystem: z.enum(["npm", "PyPI"]),
+  name: z.string().min(1).max(214),
+  version: z
+    .string()
+    .regex(/^[0-9A-Za-z][0-9A-Za-z.+_-]{0,99}$/, "use a versão exata, sem ^, ~ ou faixas (ex.: 4.17.1)"),
+});
+
+const checkPackageTool: ReviewTool = {
+  definition: {
+    name: "check_package",
+    description:
+      "Consulta vulnerabilidades conhecidas de uma dependência no OSV.dev e devolve até 5 (id, CVE, resumo, severidade e versões corrigidas). " +
+      "Use só quando o código mostrar a versão do pacote (por exemplo, um package.json ou requirements.txt). " +
+      "Passe a versão exata; se o código só tiver uma faixa como ^4.17.1, passe a versão base (4.17.1) e lembre que o resultado vale para ela. " +
+      "Envia apenas ecossistema, nome e versão; nada do código.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        ecosystem: { type: "string", enum: ["npm", "PyPI"], description: "npm para JavaScript/TypeScript, PyPI para Python." },
+        name: { type: "string", description: "Nome do pacote, como aparece no gerenciador." },
+        version: { type: "string", description: "Versão exata, ex.: 4.17.1." },
+      },
+      required: ["ecosystem", "name", "version"],
+      additionalProperties: false,
+    },
+  },
+  // Só as linguagens cujos gerenciadores o OSV cobre aqui (npm e PyPI).
+  languages: ["javascript", "typescript", "python"],
+  run(input) {
+    const { ecosystem, name, version } = checkPackageInput.parse(input);
+    return checkPackage(ecosystem, name, version);
+  },
+};
+
+const REVIEW_TOOLS: ReviewTool[] = [findText, typeCheckTool, checkPackageTool];
 
 export function toolsFor(language: string): ReviewTool[] {
   return REVIEW_TOOLS.filter((tool) => !tool.languages || tool.languages.includes(language));
