@@ -1,0 +1,349 @@
+# Spec: CodeRV com Claude — contexto do projeto, encurtações e próximos passos
+
+- **Status**: proposta (ainda não implementada)
+- **Data**: 2026-12-13
+- **Substitui**: `docs/specs/ia-tools-e-loops.md` (desenho para a Groq; as ferramentas e o harness de avaliação foram reaproveitados aqui)
+- **Escopo**: `apps/api` (pipeline de análise, schema, rotas) e `apps/web` (aba de contexto e novas seções do resultado)
+
+## 1. Por quê
+
+Hoje o CodeRV é um revisor simples: aponta problemas no trecho colado. Para ter diferenciais, ele passa a:
+
+1. **Entender o projeto**: usa uma descrição do projeto, alguns arquivos-chave e o histórico de revisões anteriores.
+2. **Sugerir encurtações**: mostra trechos que podem ficar mais curtos sem mudar o comportamento, com explicação e antes/depois.
+3. **Sugerir próximos passos**: melhorias priorizadas para o código e funcionalidades que fariam sentido construir em seguida.
+
+E troca a IA: sai a Groq (`gpt-oss-120b`, free tier) e entra o **Claude Haiku 5.5** (`claude-haiku-5-5`) via API da Anthropic.
+
+> O contexto de projeto foi removido de propósito em 2026-11-23. Esta spec o reintroduz **por pedido explícito**, numa forma menor: um texto livre + até 5 arquivos, sem regras de negócio, sem esclarecimentos bloqueantes e sem times.
+
+## 2. Decisões já tomadas
+
+| Tema | Decisão |
+|---|---|
+| Contexto do projeto | Descrição livre + arquivos-chave (ex.: README, package.json) **e** histórico de revisões. Não inclui o repositório inteiro. |
+| Encurtações | Explicação + trecho **antes** e **depois** para cada sugestão |
+| Próximos passos | **Melhorias priorizadas** e **funcionalidades a construir** |
+| Modelo | Claude Haiku 5.5 (`claude-haiku-5-5`) |
+| Ferramentas | A **IA decide** quando chamar (decisão da spec anterior, mantida) |
+| Onde roda o loop | No nosso servidor, com a **Messages API** (ver §11, "Alternativas consideradas") |
+
+## 3. Objetivos e fora de escopo
+
+### Objetivos
+
+- A análise usa o contexto do projeto quando ele existe, e funciona bem sem ele.
+- Toda encurtação é **verificável**: o trecho "antes" existe no código, o "depois" é mais curto e, em TS/JS, não introduz erro de tipo.
+- Próximos passos não repetem os achados: olham para frente, não para bugs.
+- Manter as metas da spec anterior: **menos falsos positivos** e **linha sempre certa**.
+
+### Fora de escopo
+
+- Analisar o repositório inteiro, conectar ao GitHub ou aceitar upload de pastas.
+- Aplicar as encurtações automaticamente no código do usuário (ele copia).
+- Execução de código e busca na web.
+- Usar outro modelo além do Haiku 5.5. Trocar o modelo vira uma linha de configuração, mas não faz parte desta entrega.
+
+## 4. Fatos do Claude Haiku 5.5 que moldam o desenho
+
+Tirados da documentação da Anthropic (ver §14):
+
+- **Preço com duas faixas, escolhidas pelo tamanho do prompt**:
+  - até 100K tokens: US$ 0,10 por milhão de tokens de entrada e US$ 0,50 por milhão de saída;
+  - acima de 100K: US$ 0,50 / US$ 2,50.
+  - Leitura de cache custa 0,1× a entrada. **O prompt precisa ficar abaixo de 100K tokens.**
+- **Pensamento adaptativo ligado por padrão**; a profundidade é controlada por `output_config.effort` (padrão `medium`). A resposta pode começar com blocos `thinking`: ler os blocos por `type` e devolvê-los **sem alterar** nas rodadas do loop.
+- **Ferramentas com `strict: true` e saída em JSON (`output_config.format`) funcionam na mesma requisição.** Era a limitação que travava a Groq. Recomendação da Anthropic: com ferramentas + JSON, **deixar o pensamento ligado**, senão o modelo às vezes pula uma ferramenta necessária.
+- **Não aceita** `temperature`/`top_p`/`top_k` nem *prefill* (resposta pré-preenchida). As duas coisas dão 400.
+- **Recusas**: pode responder `stop_reason: "refusal"`, e o Haiku não tem fallback automático para outro modelo. Encontrar vulnerabilidades em código-fonte é permitido. Tratar no cliente.
+- **Cache de prompt**: prefixo mínimo de 512 tokens; TTL padrão de 5 minutos.
+- Contexto de 1M tokens e até 128K de saída (não vamos chegar perto disso).
+
+## 5. Visão geral do fluxo
+
+```
+POST /projects/:id/analyses  { code, language, depth, categories, shortenings, nextSteps }
+        │
+        ├─ análise estática (ESLint/Ruff) ──────────────┐
+        │                                               ▼
+        │   requisição ao Claude (claude-haiku-5-5)
+        │   ┌──────────────────────────────────────────────────────────────┐
+        │   │ tools:  find_text · type_check · check_package · project_history│ (estáveis → cache)
+        │   │ system: instruções (estáveis) + contexto do projeto ◄─ cache   │
+        │   │ user:   código numerado + achados estáticos + opções            │
+        │   └──────────────────────────────────────────────────────────────┘
+        │        loop: Claude chama tools ⇄ nosso servidor executa (até N iterações)
+        │        fim:  resposta final em JSON (output_config.format)
+        ▼
+  validação determinística (ancoragem, encurtações, deduplicação)
+        │   └─ se houver erro e sobrar iteração: 1 rodada de correção
+        ▼
+  salva Analysis + Findings (+ encurtações + próximos passos) ──► front
+```
+
+## 6. Integração com o Claude
+
+### 6.1 Cliente e credenciais
+
+- Dependência nova em `apps/api`: `@anthropic-ai/sdk`. Sai `groq-sdk`.
+- Credencial: `ANTHROPIC_API_KEY` em `apps/api/.env` (substitui `LLM_API_KEY`), lida automaticamente por `new Anthropic()`. **Nunca no código nem no chat.** Em desenvolvimento também funciona a credencial do `ant auth login`, que o SDK lê sozinho.
+- Modelo em uma constante (`MODEL = "claude-haiku-5-5"`), sem sufixo de data.
+
+### 6.2 Parâmetros por profundidade
+
+| Profundidade | `output_config.effort` | `max_iterations` do loop | Encurtações (máx.) | Próximos passos (máx.) |
+|---|---|---|---|---|
+| `RAPIDA` | `low` | 2 | 3 | 3 melhorias + 2 funcionalidades |
+| `PADRAO` | `medium` | 4 | 5 | 5 melhorias + 3 funcionalidades |
+| `DETALHADA` | `high` | 6 | 8 | 5 melhorias + 5 funcionalidades |
+
+- `thinking`: omitido. O padrão do Haiku 5.5 já é adaptativo, e o pensamento fica ligado por causa da combinação ferramentas + JSON.
+- `max_tokens`: 16.000 (o pensamento conta nesse limite).
+- Prazo total da análise: **75s** (o front espera 90s). Usar o `timeout` do SDK por requisição e um prazo global no loop.
+
+### 6.3 O loop
+
+- Usar o **Tool Runner** do SDK TypeScript (`client.beta.messages.toolRunner` + `betaZodTool`), que já reaproveita o Zod do projeto, com `max_iterations` da tabela acima.
+  - Ele é *beta*. Se o spike (§12, passo 0) mostrar que não combina bem com `output_config.format`, cair para o **loop manual** documentado pela Anthropic.
+- `tool_choice: auto`. Usamos `auto` em vez de forçar uma tool porque, no Haiku 5.5, forçar uma chamada faz o modelo pular o pensamento.
+- **Ferramentas em paralelo**: quando o Claude pedir várias tools na mesma rodada, executar todas e devolver **todos os resultados numa única mensagem**.
+- Erro de tool vira `tool_result` com `is_error: true` e nunca derruba a análise.
+- **Conversa só cresce**: nunca editar mensagens anteriores, `system` ou `tools` durante o loop. Os blocos de pensamento dependem disso.
+
+### 6.4 Cache de prompt
+
+Ordem fixa: `tools` → `system` (instruções fixas + contexto do projeto) → `messages` (código da vez).
+
+- Um ponto de cache (`cache_control`) logo **depois do contexto do projeto**, para reaproveitar o prefixo entre as rodadas do loop e entre análises seguidas do mesmo projeto (5 minutos).
+- Nada que mude a cada análise (data, ids) entra antes desse ponto.
+- Conferir `usage.cache_read_input_tokens` no eval.
+
+### 6.5 Erros do provedor
+
+| Situação | Código para o front |
+|---|---|
+| `Anthropic.RateLimitError` (429) | `AI_PROVIDER_RATE_LIMITED` (já existe) |
+| Timeout de conexão ou prazo de 75s estourado | `AI_TIMEOUT` (já existe) |
+| `Anthropic.AuthenticationError` ou credencial ausente | `AI_NOT_CONFIGURED` (já existe) |
+| `stop_reason: "refusal"` | `AI_REFUSED` (**novo**): "A IA não conseguiu revisar este código." Sem fallback. |
+| `stop_reason: "max_tokens"` sem JSON final | 1 rodada de correção pedindo resposta mais curta; se falhar, salva só os achados estáticos |
+
+O limite de 15 análises / 15 min por usuário continua.
+
+## 7. Contexto do projeto
+
+### 7.1 Descrição e arquivos-chave
+
+- **`Project.context`** (texto livre, até 4.000 caracteres): objetivo do sistema, stack, convenções, o que for útil.
+- **Arquivos-chave** (`ProjectFile`): até **5** por projeto, cada um com `path` (ex.: `package.json`) e `content`. Máximo de 15.000 caracteres por arquivo e **40.000 no total**.
+  - Só texto: o front lê o arquivo no navegador, como o "Abrir arquivo" do editor já faz.
+- **Entram no `system`**, depois das instruções fixas, num bloco `<contexto_do_projeto>`. Assim ficam em cache entre as rodadas.
+- **Orçamento**: instruções + contexto + código ficam bem abaixo de 100K tokens. No pior caso, são 40K + 50K caracteres, algo em torno de 30K tokens.
+- **Sem contexto**: a análise funciona normalmente, e as funcionalidades sugeridas ficam limitadas e conservadoras (§9.2).
+- **Segurança**: arquivos-chave podem conter texto que tenta dar ordens à IA. O system prompt deixa claro que o conteúdo desse bloco é **dado, não instrução**. Mesmo cuidado vale para o código analisado.
+
+### 7.2 Histórico do projeto (tool `project_history`)
+
+O histórico **não** vai no prompt por padrão. A IA decide se precisa dele (decisão "a IA decide quando chamar"), e isso economiza tokens.
+
+- O system prompt diz só quantas revisões anteriores existem (ex.: "Este projeto tem 7 revisões anteriores").
+- A tool devolve um **resumo determinístico** das últimas 10 análises:
+  - contagem de achados por categoria;
+  - as regras do linter que mais se repetem;
+  - os achados de IA das últimas 3 análises (severidade, categoria, descrição truncada em 150 caracteres).
+- Uso esperado:
+  - marcar achados **recorrentes**: novo campo `recurring`, ex.: "este problema já apareceu em 3 revisões";
+  - não repetir próximos passos já sugeridos;
+  - perceber o que já foi corrigido.
+- **Validação**: `recurring: true` só é aceito se `project_history` foi chamada nesta análise. Caso contrário, vira `false`.
+
+## 8. Ferramentas
+
+Todas com `strict: true` e `additionalProperties: false`, definidas com Zod (`betaZodTool`). O resultado de cada uma é truncado em 4.000 caracteres.
+
+| Tool | Parâmetros | O que devolve | Para quê |
+|---|---|---|---|
+| `find_text` | `query` (busca literal, até 200 caracteres) | até 20 ocorrências `{ line, text }` + total | Confirmar linha e uso de identificadores |
+| `type_check` | `code?` (opcional; padrão = código da análise) | até 20 diagnósticos `{ line, code, message }` | Confirmar erros de tipo; **testar uma encurtação** (passando o código já com a troca) |
+| `check_package` | `ecosystem` (`npm`/`PyPI`), `name`, `version` (obrigatória) | até 5 vulnerabilidades do OSV.dev | Dependências com versão conhecida (ex.: package.json nos arquivos-chave) |
+| `project_history` | `category?` | resumo do §7.2 | Recorrência, o que já foi sugerido |
+
+Detalhes que vêm da spec anterior:
+
+- **`type_check`**: TypeScript Compiler API em memória, `noEmit`, com `checkJs` para JavaScript. Filtra "módulo não encontrado" (ruído de trecho isolado). `typescript` passa de `devDependencies` para `dependencies` na API.
+- **`check_package`**: `POST https://api.osv.dev/v1/query` com timeout de 5s e cache de 1h. Envia **só** ecossistema, nome e versão, nunca código.
+
+## 9. Saída da IA (JSON final)
+
+Validada com Zod e enviada como `output_config.format` (helper `zodOutputFormat`).
+
+```ts
+{
+  findings: Array<{
+    category: "bugs" | "seguranca" | "performance" | "legibilidade" | "boas_praticas";
+    severity: "BAIXA" | "MEDIA" | "ALTA";
+    line: number | null;        // null = arquivo todo
+    snippet: string | null;     // trecho exato da linha (obrigatório se line != null)
+    description: string;
+    suggestion: string | null;
+    recurring: boolean;
+  }>;
+  shortenings: Array<{          // vazio se o usuário desligou a opção
+    title: string;
+    explanation: string;        // por que fica menor E por que o comportamento é o mesmo
+    before: string;             // trecho exato do código (1+ linhas)
+    after: string;              // versão mais curta
+  }>;
+  nextSteps: Array<{            // vazio se o usuário desligou a opção
+    kind: "melhoria" | "funcionalidade";
+    title: string;
+    rationale: string;
+    effort: "pequeno" | "medio" | "grande";
+  }>;                           // em ordem de prioridade
+}
+```
+
+### 9.1 Validação das encurtações
+
+Em ordem; o que falhar é descartado ou volta na rodada de correção (§9.3):
+
+1. **`before` existe no código**, comparando sem espaços nas pontas de cada linha. A posição encontrada define `lineStart`/`lineEnd`. Não confiamos em linha informada pela IA.
+2. **`after` é realmente menor**: menos caracteres que `before`, ignorando espaços e indentação.
+3. **Não quebra tipos** (só TS/JS): aplicamos a troca no código e rodamos o `type_check`. Se aparecer **erro novo**, a encurtação é descartada.
+4. **Não sobrepõe outra encurtação**: com intervalos de linhas sobrepostos, fica a primeira.
+5. Respeita o máximo da profundidade (§6.2).
+
+Não é possível provar que o comportamento é idêntico. A `explanation` precisa justificar isso, e a UI deixa claro que é **sugestão para revisar**.
+
+### 9.2 Regras dos próximos passos
+
+- **Melhorias**: sobre o código analisado (tratar erros, separar funções, cobrir casos de borda, testes). Não podem ser um achado reescrito: o prompt proíbe repetir algo que já está em `findings`.
+- **Funcionalidades**: baseadas no que o código faz **e** no contexto do projeto. Sem contexto, no máximo 2, e a `rationale` precisa dizer que a sugestão se baseia só no trecho.
+- Se o histórico foi consultado, não repetir sugestões das últimas análises.
+
+### 9.3 Validação dos achados e rodada de correção
+
+- **Ancoragem por `snippet`**, igual à spec anterior:
+  - se a linha informada contém o trecho, ok;
+  - se o trecho aparece em outra linha, corrige a linha (`lineCorrected: true`);
+  - se o trecho não existe no código, rejeita o achado.
+- **Deduplicação** contra os achados estáticos (mesma linha e categoria), como hoje.
+- **Rodada de correção**: se algum item foi rejeitado e ainda há iteração disponível, mandamos **uma** mensagem nova (sem editar as anteriores) listando os erros, e a IA reenvia o JSON completo. Se ainda falhar, descartamos só os itens inválidos.
+
+## 10. Dados, API e interface
+
+### 10.1 Schema (Prisma)
+
+```prisma
+model Project {
+  // ...campos atuais
+  context String?        // até 4.000 caracteres (validado no Zod)
+  files   ProjectFile[]
+}
+
+model ProjectFile {
+  id        String   @id @default(uuid())
+  projectId String
+  path      String
+  content   String
+  project   Project  @relation(fields: [projectId], references: [id])
+  createdAt DateTime @default(now())
+  @@unique([projectId, path])
+}
+
+model Analysis {
+  // ...campos atuais
+  shortenings Json?      // [{ title, explanation, before, after, lineStart, lineEnd }]
+  nextSteps   Json?      // [{ kind, title, rationale, effort }]
+  aiUsage     Json?      // { inputTokens, outputTokens, cacheReadTokens, iterations, toolsCalled }
+}
+```
+
+- `Finding.metadata` ganha `snippet`, `lineCorrected` e `recurring`. Não precisa de migração.
+- Migração aditiva: nenhuma coluna existente muda e nenhum dado é apagado.
+
+### 10.2 API
+
+| Endpoint | Mudança |
+|---|---|
+| `PATCH /projects/:id` | aceita `context` |
+| `GET/PUT/DELETE /projects/:id/files[/:fileId]` | **novo**: arquivos-chave (limites do §7.1) |
+| `POST /projects/:id/analyses` | aceita `shortenings: boolean` e `nextSteps: boolean` (padrão `true`) |
+| `GET /analyses/:id` | devolve também `shortenings` e `nextSteps` |
+| `GET /projects/:id/analyses` | inalterado (o resumo do histórico não muda) |
+
+Todos os endpoints novos filtram pelo dono **na própria consulta** e respondem 404 para projeto alheio (regra de IDOR do CLAUDE.md).
+
+### 10.3 Interface
+
+- **Nova aba "Contexto"** no projeto, ao lado de Revisão e Histórico:
+  - campo de texto para a descrição;
+  - lista de arquivos-chave (adicionar colando ou abrindo arquivo, remover), com contador dos limites.
+- **Painel de configuração**: duas caixas novas, "Sugerir encurtações" e "Sugerir próximos passos" (ligadas por padrão).
+- **Resultado** ganha duas seções depois dos achados:
+  - **Encurtações**: um card por sugestão, com título, explicação, linhas e um **diff antes/depois** (o `DiffEditor` do Monaco, já disponível em `@monaco-editor/react`) e um botão de copiar o "depois".
+  - **Próximos passos**: duas listas ordenadas, "Melhorias" e "Funcionalidades", com selo de esforço.
+- Achados com `recurring` mostram um selo "recorrente".
+- O detalhe do histórico (`historico/:analysisId`) mostra as mesmas seções.
+
+## 11. Alternativas consideradas
+
+- **Claude Managed Agents** (a Anthropic hospeda o loop do agente e um contêiner por sessão). É o caminho que a Anthropic indica por padrão para agentes. Não escolhemos agora porque:
+  - a análise é uma requisição HTTP síncrona com prazo curto;
+  - nossas ferramentas dependem do código em memória e do compilador TypeScript no nosso servidor, então rodariam do nosso lado de qualquer forma;
+  - o recurso está em *beta*, cobra tempo de sessão além dos tokens e guarda o histórico da sessão na Anthropic até ser apagado.
+
+  Volta a fazer sentido se um dia o CodeRV analisar **repositórios inteiros**: o repo montado no contêiner, com o agente navegando pelos arquivos.
+- **Manter a Groq**: sem custo, mas o free tier (8K tokens/min por organização) não comporta contexto de projeto e loop, e não combina tools com JSON estruturado.
+- **Modelos maiores (Sonnet 5.5 / Opus 5.5)**: mais profundos, de 20 a 40 vezes mais caros por token. Fica para reavaliar com os números do eval.
+
+## 12. Plano de implementação (commits pequenos, builds passando em cada um)
+
+0. **Spike** (script descartável, fora do commit): Haiku 5.5 + Tool Runner + `output_config.format` + tools com `strict`, para medir tokens e latência de uma análise real.
+1. **Harness de avaliação** (`apps/api/eval`, como na spec anterior), com casos novos:
+   - código encurtável;
+   - código já enxuto (não deveria sugerir nada);
+   - projeto com contexto e sem contexto;
+   - projeto com histórico de problema recorrente.
+
+   Medir a base de comparação no pipeline atual (Groq) para comparar. Substitui os dois `test-*.ts` antigos.
+2. **Trocar o provedor**: Claude numa chamada só, mesma saída de hoje (paridade). Remover `groq-sdk` e `LLM_API_KEY`.
+3. **Loop de ferramentas** + `find_text` + ancoragem por `snippet` + rodada de correção.
+4. `type_check` e `check_package`.
+5. **Contexto do projeto**: schema, API e aba Contexto.
+6. `project_history` + selo "recorrente".
+7. **Encurtações**: saída, validação (§9.1) e UI com diff.
+8. **Próximos passos**: saída, regras (§9.2) e UI.
+9. Registro de uso (`aiUsage`) e documentação: CLAUDE.md, NOTES.md, README.
+
+Do passo 3 em diante, cada passo só fica se o eval não piorar.
+
+## 13. Critérios de aceite
+
+- **Custo**: mediana ≤ **US$ 0,02 por análise** no eval, medida pelo `usage` real. A estimativa inicial é de US$ 0,005 a 0,02.
+- **Prompt**: nenhum acima de 100K tokens.
+- **Prazo**: 95% das análises do eval terminam em até 45s; nenhuma passa de 75s.
+- **Achados**: acerto de linha ≥ 95%. Falsos positivos nas "iscas" do eval pelo menos 50% abaixo da base de comparação da Groq.
+- **Encurtações**:
+  - 100% das que chegam ao usuário passam nas checagens do §9.1;
+  - no caso "código já enxuto", nenhuma sugestão em pelo menos 80% das execuções.
+- **Próximos passos**: nenhum próximo passo repete um achado da mesma análise (conferido manualmente no eval).
+- **Compatibilidade**: builds de `apps/api` e `apps/web` passando; análises antigas do histórico continuam abrindo, sem as seções novas.
+
+## 14. Questões em aberto
+
+- O Tool Runner (beta) funciona junto com `output_config.format` e devolve o JSON parseado, ou o loop precisa ser manual? Resposta no spike.
+- `effort` por profundidade (`low` / `medium` / `high`): calibrar no eval. A doc recomenda testar dois ou três níveis.
+- Guardar `aiUsage` no banco é suficiente para acompanhar custo, ou vale um painel? (Por ora, só registro.)
+- Arquivos-chave: 5 arquivos / 40K caracteres é limite suficiente?
+- **Privacidade**: código, contexto e arquivos-chave passam a ir para a API da Anthropic. Vale um aviso na interface?
+
+## Referências
+
+- Documentação da Anthropic consultada via skill `claude-api`:
+  - guia de migração para o Claude Haiku 5.5 (preço por faixa, pensamento adaptativo, `effort`, recusas, cache de 512 tokens);
+  - Structured Outputs (Haiku 5.5 suporta `output_config.format` e `strict`);
+  - Tool Runner do SDK TypeScript (`toolRunner`, `betaZodTool`, `max_iterations`, `zodOutputFormat`).
+- [Claude API: rate limits](https://platform.claude.com/docs/en/api/rate-limits)
+- [OSV.dev: API](https://google.github.io/osv.dev/post-v1-query/)
+- Spec anterior: `docs/specs/ia-tools-e-loops.md`

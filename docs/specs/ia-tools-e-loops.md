@@ -1,6 +1,6 @@
 # Spec: ferramentas e loop de agente na revisão por IA
 
-- **Status**: proposta (ainda não implementada)
+- **Status**: **substituída** por [`coderv-com-claude.md`](coderv-com-claude.md) em 2026-12-13 (troca da Groq pelo Claude). Mantida como histórico do desenho.
 - **Data**: 2026-11-23
 - **Escopo**: `apps/api/src/modules/analysis` (+ um harness de avaliação em `apps/api/eval`)
 

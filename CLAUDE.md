@@ -53,7 +53,7 @@ Cada módulo segue o par `*.routes.ts` + `*.service.ts` (routes cuidam de HTTP/v
 - `ai/` contém a integração com a Groq: `llm-client.ts`, `prompt.ts` (revisor genérico; numera as linhas do código e pede pt-BR), `schema.ts` (JSON Schema estrito validado na resposta do modelo: `category`, `severity`, `line`, `description`, `suggestion`), `ai-analyzer.ts`.
 - `dedupe-ai-findings.ts` descarta de forma determinística achados da IA com a mesma **linha e categoria** de um achado estático — o modelo gratuito às vezes ignora a instrução de não duplicar, e isso não tem solução 100% garantida só via prompt.
 - Linguagens aceitas: lista fixa em `analysis.routes.ts`, espelhada em `LANGUAGES` (`apps/web/src/lib/labels.ts`) — mantenha as duas em sincronia.
-- **Mudança planejada**: tools escolhidas pela IA + loop de agente com orçamento de chamadas — ver `docs/specs/ia-tools-e-loops.md` antes de mexer no pipeline.
+- **Mudança planejada**: trocar a Groq pelo Claude Haiku 5.5, com tools escolhidas pela IA, contexto do projeto (descrição + arquivos-chave + histórico), encurtações e próximos passos — ver `docs/specs/coderv-com-claude.md` antes de mexer no pipeline. A spec reintroduz contexto de projeto por pedido explícito, numa forma menor.
 - Limites de segurança importantes de preservar ao mexer nesse módulo: limite de 50 mil caracteres no código enviado, rate limiting nos endpoints de IA (15 requisições / 15 min por usuário), timeout de 60s na chamada à LLM.
 
 ### Modelo de dados
