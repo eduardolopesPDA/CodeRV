@@ -40,7 +40,7 @@ npm run dev:web    # roda o front na porta 5173 (a partir da raiz)
 
 `User` → `Project` (dono direto via `userId`) → `Analysis` → `Finding`.
 
-- `Analysis` guarda `code`, `language`, `depth` (`RAPIDA`/`PADRAO`/`DETALHADA`) e `categories`.
+- `Analysis` guarda `code`, `language`, `depth` (`RAPIDA`/`PADRAO`/`DETALHADA`), `categories`, `durationMs` (tempo total, linter + IA) e `aiUsage` (modelo, tokens de entrada/saída/cache e custo estimado, calculado e gravado na hora da análise). Os dois últimos são nulos em análises feitas antes de 2026-12-13.
 - `Finding` tem `category`, `severity` (`BAIXA`/`MEDIA`/`ALTA`), `line` (`Int?` — `null` = arquivo todo), `description`, `suggestion?`, `source` (`STATIC_ANALYSIS`/`AI`) e `metadata` (o `ruleId` do linter, para achados estáticos).
 
 ## Módulos do backend (`apps/api/src/modules`)
@@ -58,7 +58,7 @@ npm run dev:web    # roda o front na porta 5173 (a partir da raiz)
 
 Revisão anterior corrigiu IDOR, falta de error handler global (`express-async-errors` + middleware), race conditions (captura de `P2002` do Prisma), JWT sem allow-list de algoritmo e migrou o JWT para cookie `httpOnly`.
 
-Limites que precisam ser mantidos ao mexer na análise: 50k caracteres por código enviado, rate limiting nos endpoints de IA (15 / 15 min por usuário), timeout de 60s na chamada à LLM.
+Limites que precisam ser mantidos ao mexer na análise: 50k caracteres por código enviado, rate limiting nos endpoints de IA (15 / 15 min por usuário e teto global por hora, `AI_GLOBAL_HOURLY_LIMIT`, padrão 60), timeout de 60s na chamada à LLM. O teto global existe porque cada análise gasta créditos da Anthropic e qualquer pessoa pode criar contas.
 
 Qualquer endpoint novo que toque projetos/análises precisa filtrar pelo dono (`project.userId`) — hoje isso é feito em uma única consulta (`{ id, userId }` / `{ id, project: { userId } }`).
 
@@ -66,7 +66,7 @@ Qualquer endpoint novo que toque projetos/análises precisa filtrar pelo dono (`
 
 - Modelo: `claude-haiku-5-5` (US$ 0,10 / US$ 0,50 por milhão de tokens de entrada/saída com prompt até 100K tokens; acima disso a faixa é 5× mais cara). A resposta segue um JSON Schema garantido pela API (`output_config.format`) e é validada de novo com Zod.
 - Profundidade → `effort`: RÁPIDA `low`, PADRÃO `medium`, DETALHADA `high`. O pensamento adaptativo fica no padrão (ligado).
-- Erros: 429 → `AI_PROVIDER_RATE_LIMITED`; timeout ou prazo de 75s → `AI_TIMEOUT`; credencial ausente ou inválida → `AI_NOT_CONFIGURED`; `stop_reason: "refusal"` → `AI_REFUSED`.
+- Erros: 429 → `AI_PROVIDER_RATE_LIMITED`; timeout ou prazo de 75s → `AI_TIMEOUT`; credencial ausente ou inválida → `AI_NOT_CONFIGURED`; `stop_reason: "refusal"` → `AI_REFUSED`; resposta cortada no limite de tokens → `AI_TRUNCATED`; 5xx/529 da Anthropic depois dos retries → `AI_PROVIDER_UNAVAILABLE`; teto global → `AI_GLOBAL_LIMIT`.
 - Mesmo com JSON garantido, o filtro de duplicatas contra o linter (`dedupe-ai-findings.ts`) continua: ele é a garantia determinística de não repetir achados.
 - Chave (`ANTHROPIC_API_KEY`) fica em `apps/api/.env`. **Nunca cole chaves de API direto no chat**, edite o `.env` direto. A API é pré-paga: sem créditos, as chamadas falham.
 - Spike de 2026-12-13 (tools + JSON + contexto, ainda não implementado no app): ver §15 de `docs/specs/coderv-com-claude.md`.

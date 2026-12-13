@@ -50,15 +50,15 @@ Cada módulo segue o par `*.routes.ts` + `*.service.ts` (routes cuidam de HTTP/v
 ### Pipeline de análise (`apps/api/src/modules/analysis`)
 
 - `analyzers/analyzer.interface.ts` define o contrato `Analyzer`; `eslint.analyzer.ts` (só `javascript`, via a própria API do ESLint) e `ruff.analyzer.ts` (`python`, via subprocess) o implementam e devolvem `line` numérico. Analisadores devem degradar graciosamente se a ferramenta/binário não estiver instalado — não transformar isso em falha dura.
-- `ai/` contém a integração com o Claude (`claude-haiku-5-5`, SDK `@anthropic-ai/sdk`): `llm-client.ts` (cliente, prazo de 75s, recusa → `AiRefusalError`), `prompt.ts` (revisor genérico; numera as linhas do código e pede pt-BR), `schema.ts` (schema Zod em `zod/v4` enviado como `output_config.format`: `category`, `severity`, `line`, `description`, `suggestion`), `ai-analyzer.ts` (profundidade → `effort`: `low`/`medium`/`high`).
+- `ai/` contém a integração com o Claude (`claude-haiku-5-5`, SDK `@anthropic-ai/sdk`): `llm-client.ts` (cliente, prazo de 75s, recusa → `AiRefusalError`, corte por limite de tokens → `AiTruncatedError`; devolve modelo, tokens e `stop_reason`), `pricing.ts` (preço por id de modelo; modelo sem preço → custo `null`), `prompt.ts` (revisor genérico; numera as linhas do código e pede pt-BR), `schema.ts` (schema Zod em `zod/v4` enviado como `output_config.format`: `category`, `severity`, `line`, `description`, `suggestion`), `ai-analyzer.ts` (profundidade → `effort`: `low`/`medium`/`high`).
 - `dedupe-ai-findings.ts` descarta de forma determinística achados da IA com a mesma **linha e categoria** de um achado estático — o modelo gratuito às vezes ignora a instrução de não duplicar, e isso não tem solução 100% garantida só via prompt.
 - Linguagens aceitas: lista fixa em `analysis.routes.ts`, espelhada em `LANGUAGES` (`apps/web/src/lib/labels.ts`) — mantenha as duas em sincronia.
 - **Em andamento** (o passo 2, troca da Groq pelo Claude, já foi feito): tools escolhidas pela IA, contexto do projeto (descrição + arquivos-chave + histórico), encurtações e próximos passos — ver `docs/specs/coderv-com-claude.md` antes de mexer no pipeline. A spec reintroduz contexto de projeto por pedido explícito, numa forma menor.
-- Limites de segurança importantes de preservar ao mexer nesse módulo: limite de 50 mil caracteres no código enviado, rate limiting nos endpoints de IA (15 requisições / 15 min por usuário), timeout de 60s na chamada à LLM.
+- Limites de segurança importantes de preservar ao mexer nesse módulo: limite de 50 mil caracteres no código enviado, rate limiting nos endpoints de IA (15 requisições / 15 min por usuário **e** teto global por hora, `AI_GLOBAL_HOURLY_LIMIT`, padrão 60, porque cada análise gasta créditos e o cadastro é aberto), timeout de 60s na chamada à LLM. O prompt trata código e achados estáticos como dados, não instruções.
 
 ### Modelo de dados
 
-Ver `apps/api/prisma/schema.prisma`. Relações: `User` → `Project` → `Analysis` → `Finding`. `Finding.source` distingue `STATIC_ANALYSIS` de `AI`; `Finding.line` é `null` quando o achado vale para o arquivo todo.
+Ver `apps/api/prisma/schema.prisma`. Relações: `User` → `Project` → `Analysis` → `Finding`. `Finding.source` distingue `STATIC_ANALYSIS` de `AI`; `Finding.line` é `null` quando o achado vale para o arquivo todo. `Analysis.durationMs` e `Analysis.aiUsage` (modelo, tokens, custo estimado) aparecem para o usuário e são nulos em análises antigas.
 
 IDOR é a preocupação recorrente: todo endpoint que toca projetos/análises precisa filtrar pelo dono na própria consulta (`getUserProject(id, userId)`, `getUserAnalysis(id, userId)`), respondendo 404 — e não 403 — para recursos de outro usuário.
 
