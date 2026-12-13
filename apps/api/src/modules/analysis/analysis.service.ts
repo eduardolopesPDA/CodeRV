@@ -1,5 +1,6 @@
 import { prisma } from "../../infra/prisma/client";
 import { AiAnalysisResult, runAiAnalysis, LlmCaller } from "./ai/ai-analyzer";
+import { estimateCostUsd } from "./ai/pricing";
 import { getAnalyzerForLanguage } from "./analyzers";
 import type { StaticFinding } from "./analyzers/analyzer.interface";
 import { filterDuplicateAiFindings } from "./dedupe-ai-findings";
@@ -26,7 +27,8 @@ export interface CreateAnalysisInput {
 export async function reviewCode(
   input: CreateAnalysisInput,
   callLLM?: LlmCaller
-): Promise<{ findings: ReviewFinding[]; ai: AiAnalysisResult["call"] }> {
+): Promise<{ findings: ReviewFinding[]; ai: AiAnalysisResult["call"]; durationMs: number }> {
+  const startedAt = Date.now();
   const analyzer = getAnalyzerForLanguage(input.language);
   let staticFindings: StaticFinding[] = [];
   if (analyzer) {
@@ -61,7 +63,7 @@ export async function reviewCode(
     source: "AI" as const,
   }));
 
-  return { findings: [...staticFindingsData, ...aiFindingsData], ai: ai.call };
+  return { findings: [...staticFindingsData, ...aiFindingsData], ai: ai.call, durationMs: Date.now() - startedAt };
 }
 
 export async function createAnalysis(
@@ -78,6 +80,15 @@ export async function createAnalysis(
       language: input.language,
       depth: input.depth,
       categories: input.categories,
+      durationMs: review.durationMs,
+      aiUsage: {
+        model: review.ai.model,
+        inputTokens: review.ai.usage.input_tokens,
+        outputTokens: review.ai.usage.output_tokens,
+        cacheReadTokens: review.ai.usage.cache_read_input_tokens,
+        cacheWriteTokens: review.ai.usage.cache_creation_input_tokens,
+        costUsd: estimateCostUsd(review.ai.usage),
+      },
       findings: {
         create: review.findings,
       },
@@ -109,6 +120,8 @@ export async function listProjectAnalyses(projectId: string) {
       language: true,
       depth: true,
       createdAt: true,
+      durationMs: true,
+      aiUsage: true,
       findings: { select: { severity: true } },
     },
   });

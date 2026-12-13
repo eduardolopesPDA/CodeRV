@@ -72,3 +72,26 @@ export function formatChars(count: number): string {
   if (count < 1000) return `${count} caracteres`;
   return `${(count / 1000).toFixed(1).replace(".", ",")}k caracteres`;
 }
+
+const integerFormatter = new Intl.NumberFormat("pt-BR");
+
+export function formatNumber(value: number): string {
+  return integerFormatter.format(value);
+}
+
+export function formatDuration(ms: number): string {
+  const seconds = ms / 1000;
+  return `${seconds.toLocaleString("pt-BR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })} s`;
+}
+
+// Custos de análise são frações de centavo: mostra dígitos suficientes para não virar "US$ 0,00".
+export function formatUsd(value: number): string {
+  const digits = value > 0 && value < 0.01 ? 4 : 2;
+  return `US$ ${value.toLocaleString("pt-BR", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })}`;
+}

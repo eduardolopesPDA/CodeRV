@@ -50,6 +50,15 @@ export interface Finding {
   metadata: { ruleId?: string } | null;
 }
 
+export interface AiUsage {
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  costUsd: number;
+}
+
 export interface Analysis {
   id: string;
   projectId: string;
@@ -57,6 +66,9 @@ export interface Analysis {
   language: string;
   depth: Depth;
   categories: string[];
+  // Nulos em análises feitas antes desse registro existir.
+  durationMs: number | null;
+  aiUsage: AiUsage | null;
   findings: Finding[];
   categoriesWithNoFindings: string[];
   createdAt: string;
@@ -67,6 +79,8 @@ export interface AnalysisSummary {
   language: string;
   depth: Depth;
   createdAt: string;
+  durationMs: number | null;
+  aiUsage: AiUsage | null;
   severityCounts: Record<Severity, number>;
 }
 

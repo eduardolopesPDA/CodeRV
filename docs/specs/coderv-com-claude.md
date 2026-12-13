@@ -322,7 +322,7 @@ Todos os endpoints novos filtram pelo dono **na própria consulta** e respondem 
 6. `project_history` + selo "recorrente".
 7. **Encurtações**: saída, validação (§9.1) e UI com diff.
 8. **Próximos passos**: saída, regras (§9.2) e UI.
-9. Registro de uso (`aiUsage`) e documentação: CLAUDE.md, NOTES.md, README.
+9. Documentação: CLAUDE.md, NOTES.md, README. O registro de uso foi adiantado em 2026-12-13, a pedido: `Analysis.durationMs` e `Analysis.aiUsage` (modelo, tokens e custo estimado) aparecem para o usuário no resultado e no histórico. Com o loop de ferramentas (passo 3), `aiUsage` passa a somar todas as rodadas.
 
 Do passo 3 em diante, cada passo só fica se o eval não piorar.
 

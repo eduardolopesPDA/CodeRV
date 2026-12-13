@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/States";
 import { FindingCard } from "@/components/findings/FindingCard";
 import { Legend } from "@/components/findings/Legend";
 import { formatRelative, plural } from "@/lib/format";
+import { AnalysisStats } from "./AnalysisStats";
 import {
   DEPTH_LABELS,
   SEVERITY_CLASSES,
@@ -89,6 +90,8 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
             ))}
           </div>
         </div>
+
+        <AnalysisStats durationMs={analysis.durationMs} aiUsage={analysis.aiUsage} />
 
         {analysis.categoriesWithNoFindings.length > 0 ? (
           <div className="mt-4 flex items-start gap-2.5 rounded-field border border-positive-line bg-positive-soft px-3 py-2.5">

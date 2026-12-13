@@ -50,6 +50,8 @@ model Analysis {
   language   String
   depth      Depth
   categories String[]
+  durationMs Int?
+  aiUsage    Json?
   project    Project   @relation(fields: [projectId], references: [id])
   findings   Finding[]
   createdAt  DateTime  @default(now())

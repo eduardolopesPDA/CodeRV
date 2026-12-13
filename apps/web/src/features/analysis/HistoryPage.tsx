@@ -7,7 +7,8 @@ import { Skeleton } from "@/components/ui/Spinner";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 import { analysisApi } from "@/lib/api/analysis";
 import { queryKeys } from "@/lib/query/keys";
-import { formatDateTime, formatRelative } from "@/lib/format";
+import { formatDateTime, formatDuration, formatNumber, formatRelative } from "@/lib/format";
+import { totalTokens } from "./AnalysisStats";
 import {
   DEPTH_LABELS,
   SEVERITY_CLASSES,
@@ -79,6 +80,8 @@ export function HistoryPage() {
               <span className="mt-0.5 block text-[11px] text-subtle">
                 {languageLabel(analysis.language)} ·{" "}
                 {DEPTH_LABELS[analysis.depth]}
+                {analysis.durationMs !== null ? ` · ${formatDuration(analysis.durationMs)}` : null}
+                {analysis.aiUsage ? ` · ${formatNumber(totalTokens(analysis.aiUsage))} tokens` : null}
               </span>
             </span>
 
