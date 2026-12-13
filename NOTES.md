@@ -91,7 +91,10 @@ Removido de propósito, para o CodeRV virar um revisor simples:
 
 ## Possíveis próximos passos
 
-- **Em andamento**: migrar para o Claude Haiku 5.5 e adicionar contexto do projeto (descrição + arquivos-chave + histórico), sugestões de encurtação (antes/depois) e próximos passos, com tools que a IA decide chamar. Spec em `docs/specs/coderv-com-claude.md` (substitui `docs/specs/ia-tools-e-loops.md`).
+- **Em andamento** (pausa em 2026-12-13): migração para o Claude Haiku 5.5 com contexto do projeto, encurtações, próximos passos e tools escolhidas pela IA. Spec: `docs/specs/coderv-com-claude.md` (substitui `docs/specs/ia-tools-e-loops.md`).
+  - Feito: spike (§15 da spec); passo 2 (troca da Groq pelo Claude); passo 1 (eval em `apps/api/eval`, resultados em `.claude/hillclimb/review/`); passo 3 (loop com `find_text`, ancoragem por `snippet` e rodada de correção). Fora do plano, mas pedidos: tempo, tokens e custo visíveis para o usuário; teto global de análises por hora.
+  - Eval (20 casos × 3 repetições): base → v1 = iscas ok 83% → 96,5%, recall 99% → 100%, linha exata 93% → 98%. A IA não chamou `find_text` nenhuma vez: o ganho veio do "confirme antes de reportar" e do `snippet` obrigatório.
+  - Próximo: passo 4 (`type_check` e `check_package`). Rodar o eval como variante `v2` (`npx tsx --env-file=apps/api/.env apps/api/eval/run-eval.mjs --flow .claude/hillclimb/review --variant v2 --model claude-haiku-5-5 --reps 3 --timeout-s 120`); se o runner ou os casos mudarem, a trava pede `--approve-harness`, que só o usuário passa.
 - Excluir revisões do histórico e paginar a lista (hoje devolve todas).
 - ESLint para TypeScript (hoje TS só passa pela IA).
 - Mostrar os nomes das categorias com acento na mensagem "Nada encontrado em ..." (hoje mostra a chave crua, ex. `seguranca`).
