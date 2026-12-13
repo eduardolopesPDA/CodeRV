@@ -21,6 +21,7 @@ export function runAiAnalysis(input: BuildUserPromptInput): Promise<ReviewLoopRe
     system: buildSystemPrompt(),
     user: buildUserPrompt(input),
     code: input.code,
+    language: input.language,
     effort: EFFORT_BY_DEPTH[input.depth],
     maxRounds: MAX_ROUNDS_BY_DEPTH[input.depth],
   });

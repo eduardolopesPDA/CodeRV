@@ -11,7 +11,7 @@ import {
 } from "./llm-client";
 import { estimateCostUsd } from "./pricing";
 import { AI_OUTPUT_FORMAT, aiAnalysisResponseSchema, AiFinding } from "./schema";
-import { REVIEW_TOOLS, runTool } from "./tools";
+import { runTool, toolsFor } from "./tools";
 
 // Loop de revisão (docs/specs/coderv-com-claude.md, §6.3): a IA chama as ferramentas
 // quando quer, até `maxRounds` chamadas à API. Na última rodada as ferramentas são
@@ -22,6 +22,7 @@ export interface ReviewLoopInput {
   system: string;
   user: string;
   code: string;
+  language: string;
   effort: Effort;
   maxRounds: number;
 }
@@ -78,6 +79,8 @@ export async function runReviewLoop(input: ReviewLoopInput): Promise<ReviewLoopR
   const client = getClient();
   const signal = AbortSignal.timeout(ANALYSIS_DEADLINE_MS);
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: input.user }];
+  const tools = toolsFor(input.language).map((tool) => tool.definition);
+  const toolContext = { code: input.code, language: input.language };
   const toolCalls: Record<string, number> = {};
   let usage: TokenUsage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
   let costUsd: number | null = 0;
@@ -91,7 +94,7 @@ export async function runReviewLoop(input: ReviewLoopInput): Promise<ReviewLoopR
         model: MODEL,
         max_tokens: 16000,
         system: input.system,
-        tools: REVIEW_TOOLS.map((tool) => tool.definition),
+        tools,
         tool_choice: { type: lastRound ? "none" : "auto" },
         messages,
         output_config: { effort: input.effort, format: AI_OUTPUT_FORMAT },
@@ -115,7 +118,7 @@ export async function runReviewLoop(input: ReviewLoopInput): Promise<ReviewLoopR
     if (toolUses.length > 0) {
       for (const block of toolUses) toolCalls[block.name] = (toolCalls[block.name] ?? 0) + 1;
       // Todas as respostas das ferramentas da rodada voltam numa única mensagem.
-      const results = await Promise.all(toolUses.map((block) => runTool(block, { code: input.code })));
+      const results = await Promise.all(toolUses.map((block) => runTool(block, toolContext)));
       messages.push({ role: "user", content: results });
       continue;
     }

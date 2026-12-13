@@ -1,15 +1,19 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod/v4";
+import { CheckedLanguage, typeCheck } from "./type-check";
 
 // Ferramentas que a IA pode chamar durante a revisão (docs/specs/coderv-com-claude.md, §8).
 // Rodam no nosso servidor, sobre o código da análise; nada sai daqui.
 
 export interface ToolContext {
   code: string;
+  language: string;
 }
 
 interface ReviewTool {
   definition: Anthropic.Tool;
+  // Linguagens em que a ferramenta é oferecida; sem a lista, vale para todas.
+  languages?: readonly string[];
   run(input: unknown, ctx: ToolContext): unknown;
 }
 
@@ -41,12 +45,49 @@ const findText: ReviewTool = {
   },
 };
 
-export const REVIEW_TOOLS: ReviewTool[] = [findText];
+// Mesmo teto de caracteres do código enviado para análise.
+const typeCheckInput = z.object({ code: z.string().max(50_000).nullable() });
+
+const CHECKED_LANGUAGES: readonly CheckedLanguage[] = ["typescript", "javascript"];
+
+const typeCheckTool: ReviewTool = {
+  definition: {
+    name: "type_check",
+    description:
+      "Roda o compilador TypeScript sobre o código, sem executar nada, e devolve os erros de tipo (linha, código e mensagem). " +
+      "Com code null, checa o código analisado. Para testar uma alteração, passe em code o arquivo inteiro já modificado. " +
+      "Erros de import e de tipos do Node são ignorados, porque o trecho é checado isolado do projeto. " +
+      "Os diagnósticos são indícios do compilador: confira no código antes de transformá-los em achado.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        code: {
+          type: ["string", "null"],
+          description: "Arquivo inteiro modificado, ou null para checar o código analisado.",
+        },
+      },
+      required: ["code"],
+      additionalProperties: false,
+    },
+  },
+  languages: CHECKED_LANGUAGES,
+  run(input, { code, language }) {
+    const parsed = typeCheckInput.parse(input);
+    return typeCheck(parsed.code ?? code, language as CheckedLanguage);
+  },
+};
+
+const REVIEW_TOOLS: ReviewTool[] = [findText, typeCheckTool];
+
+export function toolsFor(language: string): ReviewTool[] {
+  return REVIEW_TOOLS.filter((tool) => !tool.languages || tool.languages.includes(language));
+}
 
 // Erro de ferramenta vira tool_result com is_error: a IA lê o erro e segue; a análise não cai.
 export async function runTool(block: Anthropic.ToolUseBlock, ctx: ToolContext): Promise<Anthropic.ToolResultBlockParam> {
   try {
-    const tool = REVIEW_TOOLS.find((candidate) => candidate.definition.name === block.name);
+    const tool = toolsFor(ctx.language).find((candidate) => candidate.definition.name === block.name);
     if (!tool) throw new Error(`ferramenta desconhecida: ${block.name}`);
     const output = JSON.stringify(await tool.run(block.input, ctx));
     return { type: "tool_result", tool_use_id: block.id, content: output.slice(0, MAX_RESULT_CHARS) };
