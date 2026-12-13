@@ -28,10 +28,20 @@ export interface Project {
   id: string;
   name: string;
   description: string | null;
+  /** Contexto enviado à IA em toda análise do projeto. */
+  context: string | null;
   createdAt: string;
 }
 
-export type ProjectPatch = Partial<Pick<Project, "name" | "description">>;
+export type ProjectPatch = Partial<Pick<Project, "name" | "description" | "context">>;
+
+/** Arquivo-chave do projeto (README, package.json...), enviado à IA com o contexto. */
+export interface ProjectFile {
+  id: string;
+  path: string;
+  content: string;
+  createdAt: string;
+}
 
 export interface ProjectInput {
   name: string;
