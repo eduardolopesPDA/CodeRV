@@ -32,9 +32,11 @@ export function AnalysisStats({ durationMs, aiUsage }: AnalysisStatsProps) {
           <Stat icon={<Cpu className="h-3.5 w-3.5" />} label="Tokens da IA">
             {formatNumber(promptTokens(aiUsage))} entrada · {formatNumber(aiUsage.outputTokens)} saída
           </Stat>
-          <Stat icon={<Coins className="h-3.5 w-3.5" />} label="Custo estimado">
-            {formatUsd(aiUsage.costUsd)}
-          </Stat>
+          {aiUsage.costUsd !== null ? (
+            <Stat icon={<Coins className="h-3.5 w-3.5" />} label="Custo estimado">
+              {formatUsd(aiUsage.costUsd)}
+            </Stat>
+          ) : null}
           <Stat label="Modelo">
             <span className="font-mono">{aiUsage.model}</span>
           </Stat>

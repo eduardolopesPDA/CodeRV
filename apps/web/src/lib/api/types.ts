@@ -56,7 +56,8 @@ export interface AiUsage {
   outputTokens: number;
   cacheReadTokens: number;
   cacheWriteTokens: number;
-  costUsd: number;
+  // null quando o modelo não tem preço cadastrado na API.
+  costUsd: number | null;
 }
 
 export interface Analysis {

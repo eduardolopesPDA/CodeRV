@@ -87,7 +87,7 @@ export async function createAnalysis(
         outputTokens: review.ai.usage.output_tokens,
         cacheReadTokens: review.ai.usage.cache_read_input_tokens,
         cacheWriteTokens: review.ai.usage.cache_creation_input_tokens,
-        costUsd: estimateCostUsd(review.ai.usage),
+        costUsd: estimateCostUsd(review.ai.model, review.ai.usage),
       },
       findings: {
         create: review.findings,
