@@ -182,8 +182,8 @@ Todas com `strict: true` e `additionalProperties: false`, definidas com Zod (`be
 
 Detalhes que vêm da spec anterior:
 
-- **`type_check`**: TypeScript Compiler API em memória, `noEmit`, com `checkJs` para JavaScript. Filtra "módulo não encontrado" e tipos do Node ausentes (códigos 2307, 2792, 7016, 2580 e 2591, ruído de trecho isolado). `typescript` passa de `devDependencies` para `dependencies` na API, **fixado em `^5`**: o TypeScript 7 (versão nativa) tirou a Compiler API clássica do pacote (achado do spike). O protótipo do spike funcionou e pode ser reaproveitado.
-- **`check_package`**: `POST https://api.osv.dev/v1/query` com timeout de 5s e cache de 1h. Envia **só** ecossistema, nome e versão, nunca código.
+- **`type_check`**: TypeScript Compiler API em memória, `noEmit`, com `checkJs` para JavaScript. Filtra "módulo não encontrado" e tipos do Node ausentes (códigos 2307, 2792, 7016, 2580 e 2591, ruído de trecho isolado). `typescript` passa de `devDependencies` para `dependencies` na API, **fixado em `^5`**: o TypeScript 7 (versão nativa) tirou a Compiler API clássica do pacote (achado do spike). O protótipo do spike funcionou e pode ser reaproveitado. Implementado em `ai/type-check.ts`: `strict` para TypeScript e `checkJs` sem `strict` para JavaScript (sem anotações de tipo, o `strict` só geraria avisos de null); os arquivos de lib ficam em cache (1ª chamada ~1,5s, depois ~250ms). Só é oferecida em análises TS/JS.
+- **`check_package`**: `POST https://api.osv.dev/v1/query` com timeout de 5s e cache de 1h. Envia **só** ecossistema, nome e versão, nunca código. Implementado em `ai/osv.ts`, com cache limitado a 500 entradas. Faixas (`^4.17.1`) são recusadas com uma mensagem pedindo a versão exata; a descrição da ferramenta orienta a passar a versão base. Só é oferecida em análises JS/TS/Python.
 
 ## 9. Saída da IA (JSON final)
 
@@ -324,7 +324,7 @@ Todos os endpoints novos filtram pelo dono **na própria consulta** e respondem 
    Medir a base de comparação no pipeline atual (Groq) para comparar. Substitui os dois `test-*.ts` antigos.
 2. **Trocar o provedor**: Claude numa chamada só, mesma saída de hoje (paridade). Subir o Zod (§6.1). Remover `groq-sdk` e `LLM_API_KEY`. **Feito em 2026-12-13.** Como a chave da Groq foi substituída, este passo veio antes do eval, e a base de comparação do eval passa a ser esta chamada única do Claude, não a Groq. Trocar `AI_PROVIDER_NAME` para `"Anthropic"`, o que atualiza o aviso de privacidade.
 3. **Loop de ferramentas** + `find_text` + ancoragem por `snippet` + rodada de correção.
-4. `type_check` e `check_package`.
+4. `type_check` e `check_package`. **Feito em 2026-12-13.** As ferramentas passam a ser oferecidas por linguagem, e o system prompt deixa de listá-las pelo nome (cada uma se descreve na definição).
 5. **Contexto do projeto**: schema, API e aba Contexto, com o aviso de privacidade (§10.3).
 6. `project_history` + selo "recorrente".
 7. **Encurtações**: saída, validação (§9.1) e UI com diff.
