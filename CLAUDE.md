@@ -44,7 +44,7 @@ Monorepo via npm workspaces: `apps/api` (Express + TypeScript) e `apps/web` (Rea
 Cada módulo segue o par `*.routes.ts` + `*.service.ts` (routes cuidam de HTTP/validação com Zod, services concentram a lógica). Módulos: `auth`, `projects`, `analysis`. Infra transversal fica em `apps/api/src/infra` (`error-handler.ts` — handler global via `express-async-errors`; `prisma/client.ts`).
 
 - **auth**: registro/login/logout/me. Senha com bcrypt; JWT guardado em **cookie httpOnly** (não em localStorage — foi uma migração deliberada por segurança, não reverter). `GET /auth/me` responde `{ user }`.
-- **projects**: projetos pertencem direto a um usuário (`Project.userId`). Só têm `name` e `description`.
+- **projects**: projetos pertencem direto a um usuário (`Project.userId`). Têm `name`, `description` e o contexto enviado à IA: `context` (até 4.000 caracteres, no `PATCH /projects/:id`) e arquivos-chave (`ProjectFile`, em `GET/PUT /projects/:id/files` e `DELETE /projects/:id/files/:fileId`; até 5 arquivos, 15.000 caracteres cada, 40.000 no total, validados no service).
 - **analysis**: orquestra a revisão (ver abaixo).
 
 ### Pipeline de análise (`apps/api/src/modules/analysis`)
@@ -53,12 +53,13 @@ Cada módulo segue o par `*.routes.ts` + `*.service.ts` (routes cuidam de HTTP/v
 - `ai/` contém a integração com o Claude (`claude-haiku-5-5`, SDK `@anthropic-ai/sdk`): `llm-client.ts` (cliente, prazo de 75s, recusa → `AiRefusalError`, corte por limite de tokens → `AiTruncatedError`; devolve modelo, tokens e `stop_reason`), `pricing.ts` (preço por id de modelo; modelo sem preço → custo `null`), `prompt.ts` (revisor genérico; numera as linhas do código e pede pt-BR), `schema.ts` (schema Zod em `zod/v4` enviado como `output_config.format`: `category`, `severity`, `line`, `snippet`, `description`, `suggestion`), `review-loop.ts` (loop manual: a IA chama ferramentas quando quer, até N rodadas por profundidade; a última força o JSON final; tokens e custo somam todas as rodadas), `anchor.ts` (confere o `snippet` na linha apontada; corrige a linha ou rejeita o achado), `tools.ts` (ferramentas oferecidas por linguagem: `find_text` em todas, `type_check` em TS/JS via `type-check.ts`, `check_package` em JS/TS/Python via `osv.ts`, que manda ao OSV.dev só ecossistema, nome e versão), `ai-analyzer.ts` (profundidade → `effort`: `low`/`medium`/`high`).
 - `dedupe-ai-findings.ts` descarta de forma determinística achados da IA com a mesma **linha e categoria** de um achado estático — o modelo gratuito às vezes ignora a instrução de não duplicar, e isso não tem solução 100% garantida só via prompt.
 - Linguagens aceitas: lista fixa em `analysis.routes.ts`, espelhada em `LANGUAGES` (`apps/web/src/lib/labels.ts`) — mantenha as duas em sincronia.
-- **Em andamento** (passos 1 a 4 feitos: eval, troca da Groq pelo Claude, loop e ferramentas): contexto do projeto (descrição + arquivos-chave + histórico), encurtações e próximos passos — ver `docs/specs/coderv-com-claude.md` antes de mexer no pipeline. A spec reintroduz contexto de projeto por pedido explícito, numa forma menor.
+- O contexto do projeto entra no `system` como um segundo bloco (`<contexto_do_projeto>`, tratado como dado, não instrução) depois das instruções fixas; o `cache_control` fica no último bloco do `system`. `createAnalysis` carrega o contexto; `reviewCode` o recebe como opcional (o eval roda sem).
+- **Em andamento** (passos 1 a 5 feitos: eval, troca da Groq pelo Claude, loop, ferramentas e contexto do projeto): histórico do projeto (`project_history`), encurtações e próximos passos — ver `docs/specs/coderv-com-claude.md` antes de mexer no pipeline. A spec reintroduz contexto de projeto por pedido explícito, numa forma menor.
 - Limites de segurança importantes de preservar ao mexer nesse módulo: limite de 50 mil caracteres no código enviado, rate limiting nos endpoints de IA (15 requisições / 15 min por usuário **e** teto global por hora, `AI_GLOBAL_HOURLY_LIMIT`, padrão 60, porque cada análise gasta créditos e o cadastro é aberto), timeout de 60s na chamada à LLM. O prompt trata código e achados estáticos como dados, não instruções.
 
 ### Modelo de dados
 
-Ver `apps/api/prisma/schema.prisma`. Relações: `User` → `Project` → `Analysis` → `Finding`. `Finding.source` distingue `STATIC_ANALYSIS` de `AI`; `Finding.line` é `null` quando o achado vale para o arquivo todo. `Analysis.durationMs` e `Analysis.aiUsage` (modelo, tokens, custo estimado) aparecem para o usuário e são nulos em análises antigas.
+Ver `apps/api/prisma/schema.prisma`. Relações: `User` → `Project` → `Analysis` → `Finding`, e `Project` → `ProjectFile` (apagados em cascata com o projeto). `Finding.source` distingue `STATIC_ANALYSIS` de `AI`; `Finding.line` é `null` quando o achado vale para o arquivo todo. `Analysis.durationMs` e `Analysis.aiUsage` (modelo, tokens, custo estimado) aparecem para o usuário e são nulos em análises antigas.
 
 IDOR é a preocupação recorrente: todo endpoint que toca projetos/análises precisa filtrar pelo dono na própria consulta (`getUserProject(id, userId)`, `getUserAnalysis(id, userId)`), respondendo 404 — e não 403 — para recursos de outro usuário.
 
@@ -66,7 +67,7 @@ IDOR é a preocupação recorrente: todo endpoint que toca projetos/análises pr
 
 Estrutura por feature em `src/features/{auth,projects,analysis}`, mais `src/components` e `src/lib/api` compartilhados. Estado de autenticação vive no `AuthContext`, que checa a sessão via `GET /auth/me` no boot (baseado em cookie, sem tokens em storage acessível por JS). Edição de código usa Monaco (`@monaco-editor/react`); sem `onChange`, o `CodeEditor` fica somente leitura.
 
-Rotas do projeto: `revisao` (editor + resultado da rodada atual), `historico` (lista vinda de `GET /projects/:id/analyses`) e `historico/:analysisId` (código salvo + achados). Só o rascunho do editor fica em `localStorage`.
+Rotas do projeto: `revisao` (editor + resultado da rodada atual), `historico` (lista vinda de `GET /projects/:id/analyses`) `historico/:analysisId` (código salvo + achados) e `contexto` (descrição e arquivos-chave do projeto, com o aviso de privacidade). Só o rascunho do editor fica em `localStorage`.
 
 Linguagem visual: paleta inspirada na McLaren F1 — preto (`carbon`) como fundo do app inteiro, laranja "papaya" como cor de destaque/botões. Sem iconografia/copy temática de corrida, só a paleta de cores. Componentes reutilizáveis: `Button` (formato pílula, baseado em variantes; use `buttonVariants()` para estilizar um `<Link>` em vez de aninhar `<button>` dentro de `<a>`) e `Surface`/`Panel` (`src/components/ui/Surface.tsx`, superfícies escuras com borda; renderizam sempre `<div>`, então não use dentro de `<ul>` no lugar de `<li>`).
 

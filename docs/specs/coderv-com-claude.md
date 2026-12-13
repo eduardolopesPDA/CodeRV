@@ -325,7 +325,7 @@ Todos os endpoints novos filtram pelo dono **na própria consulta** e respondem 
 2. **Trocar o provedor**: Claude numa chamada só, mesma saída de hoje (paridade). Subir o Zod (§6.1). Remover `groq-sdk` e `LLM_API_KEY`. **Feito em 2026-12-13.** Como a chave da Groq foi substituída, este passo veio antes do eval, e a base de comparação do eval passa a ser esta chamada única do Claude, não a Groq. Trocar `AI_PROVIDER_NAME` para `"Anthropic"`, o que atualiza o aviso de privacidade.
 3. **Loop de ferramentas** + `find_text` + ancoragem por `snippet` + rodada de correção.
 4. `type_check` e `check_package`. **Feito em 2026-12-13.** As ferramentas passam a ser oferecidas por linguagem, e o system prompt deixa de listá-las pelo nome (cada uma se descreve na definição).
-5. **Contexto do projeto**: schema, API e aba Contexto, com o aviso de privacidade (§10.3).
+5. **Contexto do projeto**: schema, API e aba Contexto, com o aviso de privacidade (§10.3). **Feito em 2026-12-13.** Arquivo-chave é gravado por caminho (`PUT` cria ou substitui) e o erro de limite é `PROJECT_FILES_LIMIT`. O `cache_control` fica sempre no último bloco do `system`, então mesmo sem contexto as rodadas do loop e as análises seguidas leem do cache: no eval (`v3`, sem contexto) o custo mediano caiu 32%.
 6. `project_history` + selo "recorrente".
 7. **Encurtações**: saída, validação (§9.1) e UI com diff.
 8. **Próximos passos**: saída, regras (§9.2) e UI.
