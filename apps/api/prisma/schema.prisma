@@ -34,13 +34,29 @@ model User {
 }
 
 model Project {
-  id          String     @id @default(uuid())
+  id          String        @id @default(uuid())
   userId      String
   name        String
   description String?
-  user        User       @relation(fields: [userId], references: [id])
+  // Contexto enviado à IA em toda análise do projeto (até 4.000 caracteres, validado na rota).
+  context     String?
+  user        User          @relation(fields: [userId], references: [id])
   analyses    Analysis[]
-  createdAt   DateTime   @default(now())
+  files       ProjectFile[]
+  createdAt   DateTime      @default(now())
+}
+
+// Arquivos-chave do projeto (README, package.json...), enviados à IA junto com o contexto.
+// Limites (5 arquivos, 15.000 caracteres cada, 40.000 no total) validados no service.
+model ProjectFile {
+  id        String   @id @default(uuid())
+  projectId String
+  path      String
+  content   String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([projectId, path])
 }
 
 model Analysis {
