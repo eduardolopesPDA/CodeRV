@@ -1,3 +1,4 @@
+import type { Depth } from "@prisma/client";
 import { callLLM as defaultCallLLM, Effort, LlmCall } from "./llm-client";
 import { buildSystemPrompt, buildUserPrompt, BuildUserPromptInput } from "./prompt";
 import { aiAnalysisResponseSchema, AiFinding } from "./schema";
@@ -9,7 +10,7 @@ export interface AiAnalysisResult {
   call: Omit<LlmCall, "text">;
 }
 
-const EFFORT_BY_DEPTH: Record<string, Effort> = {
+const EFFORT_BY_DEPTH: Record<Depth, Effort> = {
   RAPIDA: "low",
   PADRAO: "medium",
   DETALHADA: "high",
@@ -42,7 +43,7 @@ export async function runAiAnalysis(
   const { text, ...call } = await callLLM(
     buildSystemPrompt(),
     buildUserPrompt(input),
-    EFFORT_BY_DEPTH[input.depth] ?? "medium"
+    EFFORT_BY_DEPTH[input.depth]
   );
   return { findings: parseFindings(text), call };
 }

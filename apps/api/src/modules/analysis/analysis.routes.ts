@@ -28,8 +28,24 @@ function respondToKnownAiError(err: unknown, res: Response): boolean {
     res.status(502).json({ error: "AI_TRUNCATED" });
     return true;
   }
+  // 5xx da Anthropic (inclui 529, sobrecarga) depois dos retries do SDK.
+  if (err instanceof Anthropic.InternalServerError) {
+    res.status(503).json({ error: "AI_PROVIDER_UNAVAILABLE" });
+    return true;
+  }
   return false;
 }
+
+// Teto global de análises com IA por hora, somando todos os usuários: cada análise gasta
+// créditos da Anthropic e o cadastro é aberto. Ajustável por AI_GLOBAL_HOURLY_LIMIT.
+const globalAiRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: Number(process.env.AI_GLOBAL_HOURLY_LIMIT ?? 60),
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: () => "global",
+  message: { error: "AI_GLOBAL_LIMIT" },
+});
 
 const aiCallRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -75,7 +91,7 @@ projectAnalysesRouter.get("/", async (req: AuthenticatedRequest, res) => {
   res.json(await listProjectAnalyses(project.id));
 });
 
-projectAnalysesRouter.post("/", aiCallRateLimiter, async (req: AuthenticatedRequest, res) => {
+projectAnalysesRouter.post("/", aiCallRateLimiter, globalAiRateLimiter, async (req: AuthenticatedRequest, res) => {
   const project = await getUserProject(req.params.projectId, req.userId!);
   if (!project) return res.status(404).json({ error: "NOT_FOUND" });
 
