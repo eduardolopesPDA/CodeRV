@@ -51,11 +51,19 @@
     {
       "id": "ai_findings",
       "label": "Achados IA"
+    },
+    {
+      "id": "tool_calls",
+      "label": "Ferramentas"
+    },
+    {
+      "id": "rounds",
+      "label": "Rodadas"
     }
   ],
   "harness_paths": [
     "apps/api/eval/cases.ts",
     "apps/api/eval/grade.ts"
   ],
-  "harness_sha": "85523ffa465eabe667fa3f590289ccb683eb0882c9cab7e441634b47aaba62dc"
+  "harness_sha": "9028f6f10b930f31c7096ce2ea16d3f606e748c4e985235a9aa42f5c9a7bc9a0"
 }
