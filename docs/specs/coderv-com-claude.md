@@ -27,6 +27,8 @@ E troca a IA: sai a Groq (`gpt-oss-120b`, free tier) e entra o **Claude Haiku 5.
 | Modelo | Claude Haiku 5.5 (`claude-haiku-5-5`) |
 | Ferramentas | A **IA decide** quando chamar (decisão da spec anterior, mantida) |
 | Onde roda o loop | No nosso servidor, com a **Messages API** (ver §11, "Alternativas consideradas") |
+| Limites do contexto | **Aprovados**: descrição até 4.000 caracteres; até 5 arquivos-chave, 15.000 caracteres cada, 40.000 no total (§7.1) |
+| Privacidade | **Aviso na interface** de que o código (e, quando houver, o contexto do projeto) é enviado à API do provedor de IA (§10.3). Já implementado no painel de análise com o provedor atual (Groq) |
 
 ## 3. Objetivos e fora de escopo
 
@@ -284,6 +286,9 @@ Todos os endpoints novos filtram pelo dono **na própria consulta** e respondem 
   - **Encurtações**: um card por sugestão, com título, explicação, linhas e um **diff antes/depois** (o `DiffEditor` do Monaco, já disponível em `@monaco-editor/react`) e um botão de copiar o "depois".
   - **Próximos passos**: duas listas ordenadas, "Melhorias" e "Funcionalidades", com selo de esforço.
 - Achados com `recurring` mostram um selo "recorrente".
+- **Aviso de privacidade**, uma linha discreta em dois lugares. O nome do provedor vem da constante `AI_PROVIDER_NAME` em `apps/web/src/lib/labels.ts`:
+  - perto do botão "Analisar código": *"O código é enviado à API da Anthropic para a análise."* (já existe hoje, citando a Groq);
+  - na aba Contexto: *"A descrição e os arquivos-chave são enviados à API da Anthropic junto com cada análise deste projeto."*
 - O detalhe do histórico (`historico/:analysisId`) mostra as mesmas seções.
 
 ## 11. Alternativas consideradas
@@ -307,10 +312,10 @@ Todos os endpoints novos filtram pelo dono **na própria consulta** e respondem 
    - projeto com histórico de problema recorrente.
 
    Medir a base de comparação no pipeline atual (Groq) para comparar. Substitui os dois `test-*.ts` antigos.
-2. **Trocar o provedor**: Claude numa chamada só, mesma saída de hoje (paridade). Remover `groq-sdk` e `LLM_API_KEY`.
+2. **Trocar o provedor**: Claude numa chamada só, mesma saída de hoje (paridade). Remover `groq-sdk` e `LLM_API_KEY`. Trocar `AI_PROVIDER_NAME` para `"Anthropic"`, o que atualiza o aviso de privacidade.
 3. **Loop de ferramentas** + `find_text` + ancoragem por `snippet` + rodada de correção.
 4. `type_check` e `check_package`.
-5. **Contexto do projeto**: schema, API e aba Contexto.
+5. **Contexto do projeto**: schema, API e aba Contexto, com o aviso de privacidade (§10.3).
 6. `project_history` + selo "recorrente".
 7. **Encurtações**: saída, validação (§9.1) e UI com diff.
 8. **Próximos passos**: saída, regras (§9.2) e UI.
@@ -335,8 +340,6 @@ Do passo 3 em diante, cada passo só fica se o eval não piorar.
 - O Tool Runner (beta) funciona junto com `output_config.format` e devolve o JSON parseado, ou o loop precisa ser manual? Resposta no spike.
 - `effort` por profundidade (`low` / `medium` / `high`): calibrar no eval. A doc recomenda testar dois ou três níveis.
 - Guardar `aiUsage` no banco é suficiente para acompanhar custo, ou vale um painel? (Por ora, só registro.)
-- Arquivos-chave: 5 arquivos / 40K caracteres é limite suficiente?
-- **Privacidade**: código, contexto e arquivos-chave passam a ir para a API da Anthropic. Vale um aviso na interface?
 
 ## Referências
 
