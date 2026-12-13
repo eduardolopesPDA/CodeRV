@@ -1,5 +1,6 @@
 import { prisma } from "../../infra/prisma/client";
 import { runAiAnalysis } from "./ai/ai-analyzer";
+import type { ProjectContext } from "./ai/prompt";
 import type { ReviewLoopResult } from "./ai/review-loop";
 import { getAnalyzerForLanguage } from "./analyzers";
 import type { StaticFinding } from "./analyzers/analyzer.interface";
@@ -20,6 +21,7 @@ export interface CreateAnalysisInput {
   language: string;
   depth: "RAPIDA" | "PADRAO" | "DETALHADA";
   categories: string[];
+  projectContext?: ProjectContext;
 }
 
 // Pipeline de revisão sem persistência (linter + IA + deduplicação).
@@ -66,8 +68,17 @@ export async function reviewCode(
   return { findings: [...staticFindingsData, ...aiFindingsData], ai, durationMs: Date.now() - startedAt };
 }
 
+async function loadProjectContext(projectId: string): Promise<ProjectContext> {
+  const project = await prisma.project.findUniqueOrThrow({
+    where: { id: projectId },
+    select: { context: true, files: { select: { path: true, content: true }, orderBy: { createdAt: "asc" } } },
+  });
+  return { description: project.context, files: project.files };
+}
+
+// A rota já conferiu que o projeto é do usuário antes de chamar.
 export async function createAnalysis(projectId: string, input: CreateAnalysisInput) {
-  const review = await reviewCode(input);
+  const review = await reviewCode({ ...input, projectContext: await loadProjectContext(projectId) });
 
   const analysis = await prisma.analysis.create({
     data: {

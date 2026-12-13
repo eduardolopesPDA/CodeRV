@@ -19,7 +19,7 @@ import { runTool, toolsFor } from "./tools";
 // cresce: nada anterior é editado, o que mantém válidos os blocos de pensamento.
 
 export interface ReviewLoopInput {
-  system: string;
+  system: Anthropic.TextBlockParam[];
   user: string;
   code: string;
   language: string;

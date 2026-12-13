@@ -1,6 +1,6 @@
 import type { Depth } from "@prisma/client";
 import type { Effort } from "./llm-client";
-import { buildSystemPrompt, buildUserPrompt, BuildUserPromptInput } from "./prompt";
+import { buildSystemPrompt, buildUserPrompt, BuildUserPromptInput, ProjectContext } from "./prompt";
 import { runReviewLoop, ReviewLoopResult } from "./review-loop";
 
 const EFFORT_BY_DEPTH: Record<Depth, Effort> = {
@@ -16,9 +16,9 @@ const MAX_ROUNDS_BY_DEPTH: Record<Depth, number> = {
   DETALHADA: 6,
 };
 
-export function runAiAnalysis(input: BuildUserPromptInput): Promise<ReviewLoopResult> {
+export function runAiAnalysis(input: BuildUserPromptInput & { projectContext?: ProjectContext }): Promise<ReviewLoopResult> {
   return runReviewLoop({
-    system: buildSystemPrompt(),
+    system: buildSystemPrompt(input.projectContext),
     user: buildUserPrompt(input),
     code: input.code,
     language: input.language,
