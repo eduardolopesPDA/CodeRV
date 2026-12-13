@@ -5,3 +5,10 @@ build/
 .env.local
 *.log
 *.tsbuildinfo
+
+# Eval (apps/api/eval): saídas derivadas, regeradas a cada rodada
+.claude/hillclimb/**/traces/
+.claude/hillclimb/**/report.html
+.claude/hillclimb/**/state.json
+.claude/hillclimb/**/trajectory/
+.claude/hillclimb/**/progress.txt

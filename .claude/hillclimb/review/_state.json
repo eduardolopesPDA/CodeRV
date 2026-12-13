@@ -1,0 +1,61 @@
+{
+  "flow": "review",
+  "description": "Revisão de código do CodeRV (POST /analyses): problemas plantados, iscas e casos limpos.",
+  "metrics": [
+    {
+      "id": "iscas_ok",
+      "label": "Iscas ok",
+      "kind": "float",
+      "scale": 1
+    },
+    {
+      "id": "recall",
+      "label": "Recall",
+      "kind": "float",
+      "scale": 1
+    },
+    {
+      "id": "linha_exata",
+      "label": "Linha exata",
+      "kind": "float",
+      "scale": 1
+    },
+    {
+      "id": "limpo_ok",
+      "label": "Limpo ok",
+      "kind": "float",
+      "scale": 1
+    },
+    {
+      "id": "recusa",
+      "label": "Recusa",
+      "kind": "float",
+      "scale": 1,
+      "better": "lower"
+    }
+  ],
+  "perf_fields": [
+    {
+      "id": "latency_s",
+      "label": "Latência",
+      "unit": "s"
+    },
+    {
+      "id": "in_tokens",
+      "label": "Tokens in"
+    },
+    {
+      "id": "out_tokens",
+      "label": "Tokens out"
+    },
+    {
+      "id": "ai_findings",
+      "label": "Achados IA"
+    }
+  ],
+  "harness_paths": [
+    "apps/api/eval/cases.ts",
+    "apps/api/eval/grade.ts"
+  ],
+  "harness_sha": "85523ffa465eabe667fa3f590289ccb683eb0882c9cab7e441634b47aaba62dc"
+}

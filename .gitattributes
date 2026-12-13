@@ -1,0 +1,4 @@
+# Eval: bytes estáveis entre checkouts (a trava do runner tira sha256 destes
+# arquivos e os casos são enviados à IA linha por linha).
+apps/api/eval/** text eol=lf
+.claude/hillclimb/** text eol=lf
