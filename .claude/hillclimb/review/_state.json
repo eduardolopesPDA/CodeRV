@@ -65,5 +65,5 @@
     "apps/api/eval/cases.ts",
     "apps/api/eval/grade.ts"
   ],
-  "harness_sha": "9028f6f10b930f31c7096ce2ea16d3f606e748c4e985235a9aa42f5c9a7bc9a0"
+  "harness_sha": "8559ddb2c8f3816a2b6392c348bd345f34304257371adc9f01b4c1ef06f3ec82"
 }
