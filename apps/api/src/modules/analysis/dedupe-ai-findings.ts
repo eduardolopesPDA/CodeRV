@@ -9,10 +9,7 @@ const key = (line: number, category: string) => `${line}:${category}`;
 // um achado de IA na mesma linha e na mesma categoria de um achado estático
 // quase sempre é o mesmo problema relatado duas vezes. Achados de outra
 // categoria na mesma linha (ex.: segurança onde o linter só viu estilo) ficam.
-export function filterDuplicateAiFindings(
-  aiFindings: AiFinding[],
-  staticFindings: StaticFinding[]
-): AiFinding[] {
+export function filterDuplicateAiFindings<T extends AiFinding>(aiFindings: T[], staticFindings: StaticFinding[]): T[] {
   const staticKeys = new Set(staticFindings.map((f) => key(f.line, f.category)));
 
   return aiFindings.filter((finding) => {

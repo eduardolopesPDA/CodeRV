@@ -6,6 +6,8 @@ export const aiFindingSchema = z.object({
   category: z.enum(["bugs", "seguranca", "performance", "legibilidade", "boas_praticas"]),
   severity: z.enum(["BAIXA", "MEDIA", "ALTA"]),
   line: z.number().int().nullable(),
+  // Trecho exato da linha apontada; o servidor confere no código (ai/anchor.ts).
+  snippet: z.string().nullable(),
   description: z.string(),
   suggestion: z.string().nullable(),
 });

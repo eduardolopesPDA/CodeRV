@@ -47,7 +47,7 @@ export interface Finding {
   description: string;
   suggestion: string | null;
   source: FindingSource;
-  metadata: { ruleId?: string } | null;
+  metadata: { ruleId?: string; snippet?: string | null; lineCorrected?: boolean } | null;
 }
 
 export interface AiUsage {
@@ -58,6 +58,9 @@ export interface AiUsage {
   cacheWriteTokens: number;
   // null quando o modelo não tem preço cadastrado na API.
   costUsd: number | null;
+  // Ausentes em análises feitas antes do loop de ferramentas.
+  rounds?: number;
+  toolCalls?: Record<string, number>;
 }
 
 export interface Analysis {

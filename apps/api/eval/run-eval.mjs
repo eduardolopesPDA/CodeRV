@@ -158,12 +158,28 @@ async function loadCases() {
   }));
 }
 
-function transcriptFor(input, staticFindings, aiOutput) {
+// Converte a conversa do loop (mensagens da API) para o formato de trace do relatório.
+function turnsFromMessages(messages) {
+  const turns = [];
+  for (const message of messages) {
+    if (typeof message.content === 'string') { turns.push({ role: message.role, content: message.content }); continue; }
+    for (const block of message.content) {
+      if (block.type === 'text') turns.push({ role: message.role, content: block.text });
+      else if (block.type === 'tool_use') turns.push({ role: 'tool_call', name: block.name, content: JSON.stringify(block.input, null, 2) });
+      else if (block.type === 'tool_result') {
+        const content = typeof block.content === 'string' ? block.content : JSON.stringify(block.content);
+        turns.push({ role: 'tool_result', content: block.is_error ? `(erro) ${content}` : content });
+      }
+    }
+  }
+  return turns;
+}
+
+function transcriptFor(input, staticFindings, conversation) {
   return [
     { role: 'system', content: buildSystemPrompt() },
-    { role: 'user', content: `Linguagem: ${input.language} · Profundidade: ${DEPTH}\n\n${input.code}` },
     { role: 'tool_result', name: 'linter', content: JSON.stringify(staticFindings, null, 2) },
-    { role: 'assistant', content: aiOutput },
+    ...conversation,
   ];
 }
 
@@ -179,20 +195,26 @@ async function runCase(input, ctx) {
       findings: review.findings,
       model: review.ai.model,
       usage: review.ai.usage,
-      stop_reason: review.ai.stopReason,
+      stop_reason: 'end_turn',
       duration_ms: review.durationMs,
-      transcript: transcriptFor(input, staticFindings, JSON.stringify(ai, null, 2)),
+      rounds: review.ai.rounds,
+      tool_calls: Object.values(review.ai.toolCalls).reduce((sum, n) => sum + n, 0),
+      dropped: review.ai.dropped,
+      transcript: transcriptFor(input, staticFindings, [
+        ...turnsFromMessages(review.ai.messages),
+        { role: 'assistant', content: `Achados aceitos (depois da ancoragem e da deduplicação):\n${JSON.stringify(ai, null, 2)}` },
+      ]),
     };
   } catch (e) {
     // Recusa é um resultado avaliado (métrica `recusa`), não um erro de infraestrutura.
     if (e instanceof AiRefusalError) {
       return { refused: true, findings: [], model: ctx.model, stop_reason: 'refusal',
-        transcript: transcriptFor(input, [], '(a IA recusou a análise)') };
+        transcript: transcriptFor(input, [], [{ role: 'assistant', content: '(a IA recusou a análise)' }]) };
     }
     // Resposta cortada: a linha entra como `truncated` e fica fora das médias.
     if (e instanceof AiTruncatedError) {
       return { status: 'truncated', findings: [], model: ctx.model, stop_reason: 'max_tokens',
-        transcript: transcriptFor(input, [], '(resposta cortada no limite de tokens)') };
+        transcript: transcriptFor(input, [], [{ role: 'assistant', content: '(resposta cortada no limite de tokens)' }]) };
     }
     throw e;
   }
@@ -210,7 +232,9 @@ function perfFrom(run) {
     duration_s: run.duration_ms != null ? run.duration_ms / 1000 : undefined,
     in_tokens: (usage.input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0),
     out_tokens: usage.output_tokens ?? 0,
-    tool_calls: 0,
+    tool_calls: run.tool_calls ?? 0,
+    rounds: run.rounds,
+    dropped: run.dropped,
     ai_findings: run.findings.filter((f) => f.source === 'AI').length,
   };
 }

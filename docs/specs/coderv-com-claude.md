@@ -106,7 +106,14 @@ POST /projects/:id/analyses  { code, language, depth, categories, shortenings, n
 
 ### 6.3 O loop
 
-- Usar o **Tool Runner** do SDK TypeScript (`client.beta.messages.toolRunner` + `betaZodTool`), que já reaproveita o Zod do projeto, com `max_iterations` da tabela acima. **Validado no spike** (§15): funciona junto com `output_config.format` e com tools `strict`.
+- **Implementado (passo 3, 2026-12-13) como loop manual na Messages API** (`apps/api/src/modules/analysis/ai/review-loop.ts`), não com o Tool Runner. O runner funcionou no spike, mas não dá controle de quando a resposta entra no histórico, e a rodada de correção (§9.3) e o registro da conversa no eval precisam desse controle. Com o loop manual:
+  - cada rodada é uma chamada `messages.create` com as ferramentas, `tool_choice: auto` e `output_config.format`;
+  - na **última rodada**, `tool_choice: none` força a resposta final em JSON;
+  - o custo é somado por chamada;
+  - não há dependência de recurso beta.
+
+  O texto abaixo sobre o Tool Runner fica como registro do spike.
+- (Spike) Usar o **Tool Runner** do SDK TypeScript (`client.beta.messages.toolRunner` + `betaZodTool`), que já reaproveita o Zod do projeto, com `max_iterations` da tabela acima. **Validado no spike** (§15): funciona junto com `output_config.format` e com tools `strict`.
   - O runner devolve a mensagem final **sem** `parsed_output`. O JSON final é lido do bloco de texto e validado com o nosso schema Zod.
   - **`thread: false`**. Por padrão o runner usa *message threads*, em que a Anthropic guarda a conversa por um curto período entre as rodadas. No spike isso não trouxe ganho de tempo nem de custo, então desligamos, para não manter dados do usuário do lado da Anthropic além do necessário.
   - Ele é *beta*. Se uma versão futura do SDK quebrar algo, a alternativa é o loop manual documentado pela Anthropic.

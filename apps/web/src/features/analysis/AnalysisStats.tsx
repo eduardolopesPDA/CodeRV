@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Coins, Cpu, Timer } from "lucide-react";
-import { formatDuration, formatNumber, formatUsd } from "@/lib/format";
+import { Coins, Cpu, Timer, Wrench } from "lucide-react";
+import { formatDuration, formatNumber, formatUsd, plural } from "@/lib/format";
 import type { AiUsage } from "@/lib/api/types";
 
 // Tokens de entrada incluem os lidos e gravados no cache: é o tamanho real do prompt.
@@ -37,6 +37,11 @@ export function AnalysisStats({ durationMs, aiUsage }: AnalysisStatsProps) {
               {formatUsd(aiUsage.costUsd)}
             </Stat>
           ) : null}
+          {aiUsage.rounds !== undefined ? (
+            <Stat icon={<Wrench className="h-3.5 w-3.5" />} label="Rodadas e ferramentas">
+              {plural(aiUsage.rounds, "rodada", "rodadas")} · {describeToolCalls(aiUsage.toolCalls ?? {})}
+            </Stat>
+          ) : null}
           <Stat label="Modelo">
             <span className="font-mono">{aiUsage.model}</span>
           </Stat>
@@ -44,6 +49,12 @@ export function AnalysisStats({ durationMs, aiUsage }: AnalysisStatsProps) {
       ) : null}
     </dl>
   );
+}
+
+function describeToolCalls(toolCalls: Record<string, number>): string {
+  const entries = Object.entries(toolCalls);
+  if (entries.length === 0) return "nenhuma ferramenta";
+  return entries.map(([name, count]) => `${name} ×${count}`).join(", ");
 }
 
 function Stat({ icon, label, children }: { icon?: ReactNode; label: string; children: ReactNode }) {
