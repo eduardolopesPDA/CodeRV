@@ -4,7 +4,7 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { AuthenticatedRequest, requireAuth } from "../auth/auth.middleware";
 import { getUserProject } from "../projects/projects.service";
-import { AiRefusalError } from "./ai/llm-client";
+import { AiRefusalError, AiTruncatedError } from "./ai/llm-client";
 import { createAnalysis, getUserAnalysis, listProjectAnalyses } from "./analysis.service";
 
 function respondToKnownAiError(err: unknown, res: Response): boolean {
@@ -22,6 +22,10 @@ function respondToKnownAiError(err: unknown, res: Response): boolean {
   }
   if (err instanceof AiRefusalError) {
     res.status(422).json({ error: "AI_REFUSED" });
+    return true;
+  }
+  if (err instanceof AiTruncatedError) {
+    res.status(502).json({ error: "AI_TRUNCATED" });
     return true;
   }
   return false;

@@ -1,8 +1,18 @@
 import { prisma } from "../../infra/prisma/client";
-import { runAiAnalysis, LlmCaller } from "./ai/ai-analyzer";
+import { AiAnalysisResult, runAiAnalysis, LlmCaller } from "./ai/ai-analyzer";
 import { getAnalyzerForLanguage } from "./analyzers";
 import type { StaticFinding } from "./analyzers/analyzer.interface";
 import { filterDuplicateAiFindings } from "./dedupe-ai-findings";
+
+export interface ReviewFinding {
+  category: string;
+  severity: "BAIXA" | "MEDIA" | "ALTA";
+  line: number | null;
+  description: string;
+  suggestion?: string | null;
+  source: "STATIC_ANALYSIS" | "AI";
+  metadata?: { ruleId: string };
+}
 
 export interface CreateAnalysisInput {
   code: string;
@@ -11,11 +21,12 @@ export interface CreateAnalysisInput {
   categories: string[];
 }
 
-export async function createAnalysis(
-  projectId: string,
+// Pipeline de revisão sem persistência (linter + IA + deduplicação).
+// Usado por createAnalysis e pelo eval (apps/api/eval), para que ambos rodem o mesmo código.
+export async function reviewCode(
   input: CreateAnalysisInput,
   callLLM?: LlmCaller
-) {
+): Promise<{ findings: ReviewFinding[]; ai: AiAnalysisResult["call"] }> {
   const analyzer = getAnalyzerForLanguage(input.language);
   let staticFindings: StaticFinding[] = [];
   if (analyzer) {
@@ -30,7 +41,7 @@ export async function createAnalysis(
     }
   }
 
-  const aiFindings = await runAiAnalysis({ ...input, staticFindings }, callLLM);
+  const ai = await runAiAnalysis({ ...input, staticFindings }, callLLM);
 
   const staticFindingsData = staticFindings.map((finding) => ({
     category: finding.category,
@@ -41,7 +52,7 @@ export async function createAnalysis(
     metadata: { ruleId: finding.ruleId },
   }));
 
-  const aiFindingsData = filterDuplicateAiFindings(aiFindings, staticFindings).map((finding) => ({
+  const aiFindingsData = filterDuplicateAiFindings(ai.findings, staticFindings).map((finding) => ({
     category: finding.category,
     severity: finding.severity,
     line: finding.line,
@@ -49,6 +60,16 @@ export async function createAnalysis(
     suggestion: finding.suggestion ?? null,
     source: "AI" as const,
   }));
+
+  return { findings: [...staticFindingsData, ...aiFindingsData], ai: ai.call };
+}
+
+export async function createAnalysis(
+  projectId: string,
+  input: CreateAnalysisInput,
+  callLLM?: LlmCaller
+) {
+  const review = await reviewCode(input, callLLM);
 
   const analysis = await prisma.analysis.create({
     data: {
@@ -58,7 +79,7 @@ export async function createAnalysis(
       depth: input.depth,
       categories: input.categories,
       findings: {
-        create: [...staticFindingsData, ...aiFindingsData],
+        create: review.findings,
       },
     },
     include: { findings: true },

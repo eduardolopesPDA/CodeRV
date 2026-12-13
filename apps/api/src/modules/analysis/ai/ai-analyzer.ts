@@ -1,8 +1,13 @@
-import { callLLM as defaultCallLLM, Effort } from "./llm-client";
+import { callLLM as defaultCallLLM, Effort, LlmCall } from "./llm-client";
 import { buildSystemPrompt, buildUserPrompt, BuildUserPromptInput } from "./prompt";
 import { aiAnalysisResponseSchema, AiFinding } from "./schema";
 
-export type LlmCaller = (systemPrompt: string, userPrompt: string, effort: Effort) => Promise<string>;
+export type LlmCaller = (systemPrompt: string, userPrompt: string, effort: Effort) => Promise<LlmCall>;
+
+export interface AiAnalysisResult {
+  findings: AiFinding[];
+  call: Omit<LlmCall, "text">;
+}
 
 const EFFORT_BY_DEPTH: Record<string, Effort> = {
   RAPIDA: "low",
@@ -33,7 +38,11 @@ function parseFindings(raw: string): AiFinding[] {
 export async function runAiAnalysis(
   input: BuildUserPromptInput,
   callLLM: LlmCaller = defaultCallLLM
-): Promise<AiFinding[]> {
-  const raw = await callLLM(buildSystemPrompt(), buildUserPrompt(input), EFFORT_BY_DEPTH[input.depth] ?? "medium");
-  return parseFindings(raw);
+): Promise<AiAnalysisResult> {
+  const { text, ...call } = await callLLM(
+    buildSystemPrompt(),
+    buildUserPrompt(input),
+    EFFORT_BY_DEPTH[input.depth] ?? "medium"
+  );
+  return { findings: parseFindings(text), call };
 }

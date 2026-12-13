@@ -9,6 +9,7 @@ const CODE_MESSAGES: Record<string, string> = {
   AI_PROVIDER_RATE_LIMITED: "O provedor de IA está sobrecarregado agora.",
   AI_NOT_CONFIGURED: "A IA não está configurada neste ambiente.",
   AI_REFUSED: "A IA não conseguiu revisar este código. Tente outro trecho.",
+  AI_TRUNCATED: "A resposta da IA ficou longa demais. Tente um trecho menor.",
   TOO_MANY_AI_REQUESTS:
     "Você atingiu o limite de análises com IA neste período.",
   INTERNAL_SERVER_ERROR: "Algo deu errado do nosso lado. Tente novamente.",
