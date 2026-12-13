@@ -57,7 +57,13 @@ export interface Finding {
   description: string;
   suggestion: string | null;
   source: FindingSource;
-  metadata: { ruleId?: string; snippet?: string | null; lineCorrected?: boolean } | null;
+  metadata: {
+    ruleId?: string;
+    snippet?: string | null;
+    lineCorrected?: boolean;
+    /** A IA conferiu no histórico do projeto que o problema já apareceu antes. */
+    recurring?: boolean;
+  } | null;
 }
 
 export interface AiUsage {

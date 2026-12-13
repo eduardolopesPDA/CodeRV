@@ -1,4 +1,4 @@
-import { Lightbulb } from "lucide-react";
+import { Lightbulb, Repeat } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Badge } from "@/components/ui/Badge";
 import { SeverityBadge, SourceBadge } from "@/components/findings/badges";
@@ -26,6 +26,15 @@ export function FindingCard({ finding }: { finding: Finding }) {
         {finding.metadata?.ruleId ? (
           <Badge tone="accent">
             <span className="font-mono">{finding.metadata.ruleId}</span>
+          </Badge>
+        ) : null}
+        {finding.metadata?.recurring ? (
+          <Badge
+            tone="accent"
+            title="Este problema já apareceu em revisões anteriores deste projeto."
+          >
+            <Repeat className="h-3 w-3" aria-hidden />
+            Recorrente
           </Badge>
         ) : null}
         <span className="mono-chip ml-auto">
