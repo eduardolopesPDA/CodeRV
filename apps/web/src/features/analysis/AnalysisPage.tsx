@@ -179,7 +179,9 @@ export function AnalysisPage() {
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-      <div className="space-y-4 lg:sticky lg:top-8">
+      {/* No celular o editor vem primeiro e a configuração (com o botão) depois: antes, era
+          preciso colar o código e rolar de volta para cima para analisar. */}
+      <div className="order-last space-y-4 lg:sticky lg:top-8 lg:order-none">
         <AnalysisConfigPanel
           language={draft.language}
           onLanguageChange={(value) => patchDraft({ language: value })}

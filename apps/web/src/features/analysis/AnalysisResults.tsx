@@ -165,6 +165,13 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
 
       <Legend />
 
+      {/* Ao filtrar, o leitor de tela ouve quantos achados sobraram. */}
+      <p role="status" className="sr-only">
+        {hasFilters
+          ? `${visible.length} de ${analysis.findings.length} achados`
+          : ""}
+      </p>
+
       {visible.length === 0 ? (
         <EmptyState
           icon={<CheckCircle2 className="h-5 w-5" />}

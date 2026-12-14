@@ -59,9 +59,9 @@ export function AuthLayout({
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-papaya-400">
             Revisão de código
           </p>
-          <h1 className="mt-4 text-balance text-4xl font-bold leading-[1.1] tracking-tight text-ink">
+          <p className="mt-4 text-balance text-4xl font-bold leading-[1.1] tracking-tight text-ink">
             Seu código revisado em segundos.
-          </h1>
+          </p>
           <p className="mt-4 text-sm leading-relaxed text-muted">
             Análise estática e IA trabalhando juntas para apontar bugs, falhas
             de segurança e melhorias.
@@ -91,7 +91,7 @@ export function AuthLayout({
         </p>
       </div>
 
-      <div className="flex flex-col justify-center px-5 py-10 sm:px-10 lg:px-16">
+      <main className="flex flex-col justify-center px-5 py-10 sm:px-10 lg:px-16">
         <div className="mx-auto w-full max-w-sm">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <LogoMark className="h-8 w-8" />
@@ -101,9 +101,9 @@ export function AuthLayout({
           </div>
 
           <Surface className="border-line p-6 sm:p-8">
-            <h2 className="text-xl font-bold tracking-tight text-ink">
+            <h1 className="text-xl font-bold tracking-tight text-ink">
               {title}
-            </h2>
+            </h1>
             <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
               {subtitle}
             </p>
@@ -114,7 +114,7 @@ export function AuthLayout({
             {footer}
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

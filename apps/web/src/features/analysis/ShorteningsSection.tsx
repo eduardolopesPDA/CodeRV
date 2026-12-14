@@ -108,7 +108,7 @@ function ShorteningCard({
           </div>
           <Button size="sm" variant="outline" onClick={() => void copyAfter()}>
             <Copy className="h-3.5 w-3.5" />
-            Copiar o depois
+            Copiar versão nova
           </Button>
         </div>
 
@@ -139,6 +139,9 @@ function ShorteningCard({
               readOnly: true,
               originalEditable: false,
               renderSideBySide: true,
+              // O cabeçalho "Antes | Depois" pressupõe lado a lado; sem isto o Monaco troca para a
+              // visão em linha quando falta espaço e o cabeçalho fica errado.
+              useInlineViewWhenSpaceIsLimited: false,
               minimap: { enabled: false },
               scrollBeyondLastLine: false,
               renderOverviewRuler: false,

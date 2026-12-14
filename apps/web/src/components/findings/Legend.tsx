@@ -12,7 +12,10 @@ export function Legend({ className }: { className?: string }) {
       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-[13px] font-medium text-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
         <HelpCircle className="h-4 w-4 text-subtle" />
         Como ler estes resultados
-        <span className="ml-auto text-[11px] text-subtle transition-transform group-open:rotate-180">
+        <span
+          aria-hidden
+          className="ml-auto text-[11px] text-subtle transition-transform group-open:rotate-180"
+        >
           ▾
         </span>
       </summary>
@@ -29,8 +32,9 @@ export function Legend({ className }: { className?: string }) {
         <div>
           <dt className="font-semibold text-ink">Origem</dt>
           <dd className="mt-1 leading-relaxed text-muted">
-            <strong>Lint</strong> vem do ESLint ou Ruff. <strong>IA</strong> vem
-            da revisão por IA, já deduplicada contra os achados do linter.
+            <strong>Linter</strong> vem da análise estática (ESLint ou Ruff).{" "}
+            <strong>IA</strong> vem da revisão por IA, já deduplicada contra os
+            achados do linter.
           </dd>
         </div>
       </dl>

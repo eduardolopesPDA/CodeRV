@@ -46,6 +46,12 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-screen bg-bg">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-papaya-500 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-carbon-950"
+      >
+        Pular para o conteúdo
+      </a>
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="flex min-w-0 flex-1 flex-col">
