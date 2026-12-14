@@ -1,0 +1,29 @@
+# Atualizações automáticas de dependências (docs/specs/esteira-ci.md, §7). Cada PR passa pelo CI.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      menores-e-correcoes:
+        update-types: [minor, patch]
+    ignore:
+      # O TypeScript 7 removeu a Compiler API clássica que o type_check usa.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # O ESLint 10 removeu o modo eslintrc que o analisador de código dos usuários usa.
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
+      # Os helpers de Zod do SDK da Anthropic aceitam Zod 3 e 4; uma versão principal nova
+      # precisa esperar o SDK.
+      - dependency-name: zod
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
