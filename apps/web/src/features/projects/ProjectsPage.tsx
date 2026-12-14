@@ -213,7 +213,10 @@ function CreateProjectDialog({
         }}
       >
         {error ? (
-          <p className="rounded-field border border-sev-alta-line bg-sev-alta-soft px-3 py-2 text-[13px] text-sev-alta">
+          <p
+            role="alert"
+            className="rounded-field border border-sev-alta-line bg-sev-alta-soft px-3 py-2 text-[13px] text-sev-alta"
+          >
             {error}
           </p>
         ) : null}
@@ -223,9 +226,11 @@ function CreateProjectDialog({
           error={fieldErrors.name || null}
           required
         >
-          {({ id }) => (
+          {({ id, describedBy, invalid }) => (
             <Input
               id={id}
+              aria-describedby={describedBy}
+              aria-invalid={invalid}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ex.: API de pagamentos"
@@ -234,9 +239,10 @@ function CreateProjectDialog({
         </Field>
 
         <Field label="Descrição" hint="Opcional — o que este projeto faz.">
-          {({ id }) => (
+          {({ id, describedBy }) => (
             <Textarea
               id={id}
+              aria-describedby={describedBy}
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}

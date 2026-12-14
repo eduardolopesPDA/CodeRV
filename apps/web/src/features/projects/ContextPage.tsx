@@ -46,15 +46,26 @@ export function ContextPage() {
   );
 }
 
-function CharCounter({ count, max }: { count: number; max: number }) {
+// Ligado ao campo por aria-describedby: quem usa leitor de tela ouve o limite junto com o campo.
+function CharCounter({
+  id,
+  count,
+  max,
+}: {
+  id: string;
+  count: number;
+  max: number;
+}) {
   return (
     <span
+      id={id}
       className={cn(
         "font-mono text-[11px]",
         count > max ? "font-semibold text-sev-alta" : "text-subtle",
       )}
     >
       {formatNumber(count)} / {formatNumber(max)}
+      {count > max ? " caracteres, acima do limite" : " caracteres"}
     </span>
   );
 }
@@ -96,7 +107,10 @@ function DescriptionSection({ project }: { project: Project }) {
         {({ id, describedBy }) => (
           <Textarea
             id={id}
-            aria-describedby={describedBy}
+            aria-describedby={[describedBy, "contador-descricao"]
+              .filter(Boolean)
+              .join(" ")}
+            aria-invalid={overLimit}
             rows={7}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -106,7 +120,11 @@ function DescriptionSection({ project }: { project: Project }) {
       </Field>
 
       <div className="flex items-center justify-between gap-3">
-        <CharCounter count={draft.length} max={CONTEXT_MAX_CHARS} />
+        <CharCounter
+          id="contador-descricao"
+          count={draft.length}
+          max={CONTEXT_MAX_CHARS}
+        />
         <Button
           size="sm"
           onClick={() => saveMutation.mutate()}
@@ -292,7 +310,10 @@ function FilesSection({ projectId }: { projectId: string }) {
           {({ id, describedBy }) => (
             <Textarea
               id={id}
-              aria-describedby={describedBy}
+              aria-describedby={[describedBy, "contador-arquivo"]
+                .filter(Boolean)
+                .join(" ")}
+              aria-invalid={content.length > FILE_MAX_CHARS}
               rows={8}
               value={content}
               onChange={(event) => setContent(event.target.value)}
@@ -303,7 +324,11 @@ function FilesSection({ projectId }: { projectId: string }) {
         </Field>
 
         <div className="flex items-center justify-between gap-3">
-          <CharCounter count={content.length} max={FILE_MAX_CHARS} />
+          <CharCounter
+            id="contador-arquivo"
+            count={content.length}
+            max={FILE_MAX_CHARS}
+          />
           <Button
             size="sm"
             onClick={() => saveMutation.mutate()}

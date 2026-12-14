@@ -70,10 +70,11 @@ export function LoginPage() {
         ) : null}
 
         <Field label="E-mail" error={fieldErrors.email || null} required>
-          {({ id, describedBy }) => (
+          {({ id, describedBy, invalid }) => (
             <Input
               id={id}
               aria-describedby={describedBy}
+              aria-invalid={invalid}
               type="email"
               autoComplete="email"
               required
@@ -85,10 +86,11 @@ export function LoginPage() {
         </Field>
 
         <Field label="Senha" error={fieldErrors.password || null} required>
-          {({ id, describedBy }) => (
+          {({ id, describedBy, invalid }) => (
             <Input
               id={id}
               aria-describedby={describedBy}
+              aria-invalid={invalid}
               type="password"
               autoComplete="current-password"
               required

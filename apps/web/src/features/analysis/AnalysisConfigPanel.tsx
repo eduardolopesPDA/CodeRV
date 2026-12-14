@@ -124,8 +124,10 @@ export function AnalysisConfigPanel({
         </p>
       </div>
 
-      <div className="space-y-1">
-        <p className="text-[13px] font-medium text-muted">Categorias</p>
+      <fieldset className="space-y-1">
+        <legend className="mb-1 text-[13px] font-medium text-muted">
+          Categorias
+        </legend>
         {ANALYSIS_CATEGORIES.map((category) => (
           <Checkbox
             key={category}
@@ -135,10 +137,12 @@ export function AnalysisConfigPanel({
             onChange={() => toggleCategory(category)}
           />
         ))}
-      </div>
+      </fieldset>
 
-      <div className="space-y-1">
-        <p className="text-[13px] font-medium text-muted">Sugestões</p>
+      <fieldset className="space-y-1">
+        <legend className="mb-1 text-[13px] font-medium text-muted">
+          Sugestões
+        </legend>
         <Checkbox
           label="Sugerir encurtações"
           description="Trechos que podem ficar mais curtos sem mudar o comportamento."
@@ -151,7 +155,7 @@ export function AnalysisConfigPanel({
           checked={nextSteps}
           onChange={(event) => onNextStepsChange(event.target.checked)}
         />
-      </div>
+      </fieldset>
 
       <div className="space-y-3 border-t border-line pt-4">
         <p className="flex items-start gap-2 text-[11px] leading-relaxed text-subtle">
