@@ -175,6 +175,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
       await dono.get(`/projects/${projectId}`).expect(200);
     });
 
+    it("o 11º login errado em 15 minutos recebe 429, mesmo com a senha certa", async () => {
+      const email = `alvo-${randomUUID()}@example.test`;
+      await request(app).post("/auth/register").send({ name: "Alvo", email, password: "senha-certa-123" }).expect(201);
+      for (let n = 0; n < 10; n++) {
+        await request(app)
+          .post("/auth/login")
+          .send({ email, password: `chute-${n}` })
+          .expect(401);
+      }
+      const blocked = await request(app).post("/auth/login").send({ email, password: "senha-certa-123" }).expect(429);
+      expect(blocked.body).toEqual({ error: "TOO_MANY_LOGIN_ATTEMPTS" });
+      // O limite é por e-mail: outra conta do mesmo IP continua entrando.
+      const other = `outro-${randomUUID()}@example.test`;
+      await request(app).post("/auth/register").send({ name: "Outro", email: other, password: "senha-certa-123" });
+      await request(app).post("/auth/login").send({ email: other, password: "senha-certa-123" }).expect(200);
+    });
+
     it("a 16ª análise em 15 minutos recebe 429, por usuário", async () => {
       const apressado = await signUp();
       const id = (await apressado.post("/projects").send({ name: "Pressa" }).expect(201)).body.id;

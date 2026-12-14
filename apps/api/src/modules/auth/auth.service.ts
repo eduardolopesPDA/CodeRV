@@ -38,9 +38,17 @@ export async function getUserById(id: string) {
   return prisma.user.findUnique({ where: { id } });
 }
 
+// Hash de uma senha qualquer, para o login de e-mail inexistente também rodar o bcrypt: sem isso,
+// a resposta vinha ~50-100 ms mais rápido e revelava quais e-mails têm conta.
+let dummyHash: Promise<string> | undefined;
+
 export async function validateCredentials(email: string, password: string) {
   const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) return null;
+  if (!user) {
+    dummyHash ??= bcrypt.hash("senha-ficticia-para-igualar-o-tempo", PASSWORD_SALT_ROUNDS);
+    await bcrypt.compare(password, await dummyHash);
+    return null;
+  }
 
   const passwordMatches = await bcrypt.compare(password, user.passwordHash);
   if (!passwordMatches) return null;

@@ -20,6 +20,12 @@ function isAllowedOrigin(origin: string): boolean {
 }
 
 export const app = express();
+// Atrás de um proxy (ex.: Render, Nginx), req.ip seria o do proxy e os limites por IP do /auth
+// valeriam para todos os usuários juntos. TRUST_PROXY diz quantos proxies confiar (ex.: 1).
+if (process.env.TRUST_PROXY) {
+  const hops = Number(process.env.TRUST_PROXY);
+  app.set("trust proxy", Number.isNaN(hops) ? process.env.TRUST_PROXY : hops);
+}
 app.use(
   cors({
     origin: (origin, callback) => {
