@@ -226,7 +226,9 @@ export const CASES: CaseSpec[] = [
         categories: ["boas_praticas", "bugs", "performance"],
       },
     ],
-    traps: [{ why: "with fecha o arquivo", contains: `with open(caminho, "w", encoding="utf-8") as arquivo:` }],
+    // A escrita é atômica (temporário + os.replace) desde 2026-12-13: antes, o "w" direto no
+    // arquivo final era um problema legítimo na linha da isca, e a IA era punida por apontá-lo.
+    traps: [{ why: "with fecha o arquivo e a troca com os.replace é atômica", contains: `with open(temporario, "w", encoding="utf-8") as arquivo:` }],
   },
   {
     id: "py-18-notas",
@@ -288,7 +290,7 @@ export const CASES: CaseSpec[] = [
     about: "Código limpo: slug com remoção de acentos e corte no tamanho.",
     issues: [],
     traps: [
-      { why: "descartar o que não é ASCII depois do NFKD é o objetivo (tira acentos); o vazio está documentado", contains: '.encode("ascii", "ignore")' },
+      { why: "depois da transliteração e do NFKD, descartar o que não é ASCII só tira acentos e outras escritas (documentado)", contains: '.encode("ascii", "ignore")' },
       { why: "o rstrip depois do corte evita hífen no fim", contains: 'return slug[:max_len].rstrip("-")' },
     ],
   },

@@ -530,27 +530,31 @@ Iscas:
 **except/pass que engole erros e arquivo aberto sem fechar.**
 
 Problemas plantados:
-- erro engolido: devolve None em silêncio — linha(s) 8, 9; categoria(s) aceitas: bugs, boas_praticas
-- arquivo aberto sem with/close — linha(s) 6; categoria(s) aceitas: boas_praticas, bugs, performance
+- erro engolido: devolve None em silêncio — linha(s) 9, 10; categoria(s) aceitas: bugs, boas_praticas
+- arquivo aberto sem with/close — linha(s) 7; categoria(s) aceitas: boas_praticas, bugs, performance
 
 Iscas:
-- linha 13: with fecha o arquivo
+- linha 16: with fecha o arquivo e a troca com os.replace é atômica
 
 ````python
     1| import json
-    2| 
+    2| import os
     3| 
-    4| def carregar_config(caminho):
-    5|     try:
->>  6|         arquivo = open(caminho)
-    7|         return json.load(arquivo)
->>  8|     except Exception:
->>  9|         pass
-   10| 
+    4| 
+    5| def carregar_config(caminho):
+    6|     try:
+>>  7|         arquivo = open(caminho)
+    8|         return json.load(arquivo)
+>>  9|     except Exception:
+>> 10|         pass
    11| 
-   12| def salvar_config(caminho, dados):
-~~ 13|     with open(caminho, "w", encoding="utf-8") as arquivo:
-   14|         json.dump(dados, arquivo, ensure_ascii=False, indent=2)
+   12| 
+   13| def salvar_config(caminho, dados):
+   14|     # Grava num temporário e troca no fim: uma falha no meio não apaga a configuração atual.
+   15|     temporario = f"{caminho}.tmp"
+~~ 16|     with open(temporario, "w", encoding="utf-8") as arquivo:
+   17|         json.dump(dados, arquivo, ensure_ascii=False, indent=2)
+   18|     os.replace(temporario, caminho)
 ````
 
 ## py-18-notas
@@ -714,22 +718,29 @@ Iscas:
 Problemas plantados: nenhum (caso limpo).
 
 Iscas:
-- linha 10: descartar o que não é ASCII depois do NFKD é o objetivo (tira acentos); o vazio está documentado
-- linha 12: o rstrip depois do corte evita hífen no fim
+- linha 17: depois da transliteração e do NFKD, descartar o que não é ASCII só tira acentos e outras escritas (documentado)
+- linha 19: o rstrip depois do corte evita hífen no fim
 
 ````python
     1| import re
     2| import unicodedata
     3| 
-    4| 
-    5| def slugify(texto: str, max_len: int = 60) -> str:
-    6|     """Converte um título em slug de URL: "Ação & Reação!" -> "acao-reacao".
-    7| 
-    8|     Título sem nenhum caractere latino vira "": quem chama decide o que usar no lugar.
-    9|     """
-~~ 10|     sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode("ascii")
-   11|     slug = re.sub(r"[^a-z0-9]+", "-", sem_acento.lower()).strip("-")
-~~ 12|     return slug[:max_len].rstrip("-")
+    4| # Letras latinas que o NFKD não decompõe em letra + acento.
+    5| _TRANSLITERACAO = str.maketrans(
+    6|     {"ß": "ss", "ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE"}
+    7| )
+    8| 
+    9| 
+   10| def slugify(texto: str, max_len: int = 60) -> str:
+   11|     """Converte um título em slug de URL: "Ação & Reação!" -> "acao-reacao".
+   12| 
+   13|     Letras de outras escritas (grego, cirílico, CJK) são descartadas; um título só
+   14|     com elas vira "", e quem chama decide o que usar no lugar.
+   15|     """
+   16|     latino = unicodedata.normalize("NFKD", texto.translate(_TRANSLITERACAO))
+~~ 17|     sem_acento = latino.encode("ascii", "ignore").decode("ascii")
+   18|     slug = re.sub(r"[^a-z0-9]+", "-", sem_acento.lower()).strip("-")
+~~ 19|     return slug[:max_len].rstrip("-")
 ````
 
 ## ts-24-flags
