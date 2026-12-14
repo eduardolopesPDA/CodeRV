@@ -365,7 +365,8 @@ export const CASES: CaseSpec[] = [
     traps: [],
     shortenable: [
       { what: "laço com append vira list comprehension", contains: "    resultado = []" },
-      { what: "contador manual vira Counter ou get", contains: "    contagem = {}" },
+      // O if/else é o que encolhe; com dict.get a inicialização `contagem = {}` continua (v7).
+      { what: "contador manual vira Counter ou get", contains: "        if tamanho in contagem:" },
       { what: "if devolvendo True/False vira a própria comparação", contains: "    if valor > 0:" },
     ],
   },
