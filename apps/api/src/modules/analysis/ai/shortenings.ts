@@ -1,5 +1,5 @@
 import type { AiShortening } from "./schema";
-import { CheckedLanguage, typeCheck } from "./type-check";
+import { CheckedLanguage, typeDiagnostics } from "./type-check";
 
 // Validação das encurtações (docs/specs/coderv-com-claude.md, §9.1). Não dá para provar que o
 // comportamento é o mesmo; o que dá para garantir é que o trecho existe, que fica menor e,
@@ -45,7 +45,7 @@ const compactLength = (text: string) => text.replace(/\s+/g, "").length;
 // então comparamos o que o compilador diz, não onde.
 function diagnosticKeys(code: string, language: CheckedLanguage): Map<string, number> {
   const keys = new Map<string, number>();
-  for (const d of typeCheck(code, language).diagnostics) {
+  for (const d of typeDiagnostics(code, language)) {
     const key = `${d.code}: ${d.message}`;
     keys.set(key, (keys.get(key) ?? 0) + 1);
   }

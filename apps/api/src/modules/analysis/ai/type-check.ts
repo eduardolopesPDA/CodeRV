@@ -59,7 +59,9 @@ const isLibFile = (name: string) => {
   return normalized.startsWith(LIB_DIR) && normalized.endsWith(".d.ts") && !normalized.includes("..");
 };
 
-export function typeCheck(code: string, language: CheckedLanguage): { total: number; diagnostics: TypeDiagnostic[] } {
+// Todos os diagnósticos do trecho. A validação das encurtações precisa da lista inteira: cortada,
+// um erro novo depois do 20º passava despercebido.
+export function typeDiagnostics(code: string, language: CheckedLanguage): TypeDiagnostic[] {
   const options = OPTIONS[language];
   const fileName = FILE_NAME[language];
   const host = ts.createCompilerHost(options);
@@ -78,7 +80,7 @@ export function typeCheck(code: string, language: CheckedLanguage): { total: num
   host.getDirectories = () => [];
 
   const program = ts.createProgram([fileName], options, host);
-  const diagnostics = ts
+  return ts
     .getPreEmitDiagnostics(program)
     .filter((d) => d.file?.fileName === fileName && !IGNORED_CODES.has(d.code))
     .map((d) => ({
@@ -86,5 +88,10 @@ export function typeCheck(code: string, language: CheckedLanguage): { total: num
       code: d.code,
       message: ts.flattenDiagnosticMessageText(d.messageText, "\n"),
     }));
+}
+
+// Para a ferramenta type_check: os 20 primeiros bastam para a IA, e o total diz se houve corte.
+export function typeCheck(code: string, language: CheckedLanguage): { total: number; diagnostics: TypeDiagnostic[] } {
+  const diagnostics = typeDiagnostics(code, language);
   return { total: diagnostics.length, diagnostics: diagnostics.slice(0, MAX_DIAGNOSTICS) };
 }
