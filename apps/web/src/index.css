@@ -40,6 +40,13 @@
     outline-offset: 2px;
   }
 
+  /* Títulos e o main recebem foco por script ao trocar de página (AppShell), só para o leitor de
+     tela anunciar a página nova; não são controles, então não ganham contorno. */
+  h1[tabindex="-1"]:focus,
+  main[tabindex="-1"]:focus {
+    outline: none;
+  }
+
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
