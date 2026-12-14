@@ -148,7 +148,7 @@ import { buildSystemPrompt } from '../src/modules/analysis/ai/prompt.ts';
 const CATEGORIES = ['bugs', 'seguranca', 'performance', 'legibilidade', 'boas_praticas'];
 const DEPTH = 'PADRAO';
 
-/** Os 20 casos de eval/cases.ts, com as linhas dos problemas e iscas já resolvidas. */
+/** Os casos de eval/cases.ts, com as linhas dos problemas e iscas já resolvidas. */
 async function loadCases() {
   return loadResolvedCases().map((c) => ({
     ...c,

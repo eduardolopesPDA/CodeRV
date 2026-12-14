@@ -12,3 +12,6 @@ build/
 .claude/hillclimb/**/state.json
 .claude/hillclimb/**/trajectory/
 .claude/hillclimb/**/progress.txt
+
+# Python (casos do eval)
+__pycache__/

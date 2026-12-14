@@ -257,6 +257,63 @@ export const CASES: CaseSpec[] = [
     issues: [{ what: "`in` numa lista dentro do laço é quadrático", contains: ["if email not in unicos:"], categories: ["performance"] }],
     traps: [{ why: "busca em set é O(1)", contains: "if e in proibidos]" }],
   },
+  // Casos limpos adicionados em 2026-12-13: com só 3, cada execução valia 11 pontos em
+  // limpo_ok e a oscilação de severidade parecia tendência. Com 8, vale ~4 pontos.
+  {
+    id: "js-21-totais",
+    file: "js-21-totais.js",
+    language: "javascript",
+    about: "Código limpo: soma em centavos inteiros e formatação só para exibir.",
+    issues: [],
+    traps: [
+      { why: "`?? 0` só troca undefined/null; total 0 continua 0", contains: "(totais.get(clienteId) ?? 0) + valorCentavos" },
+      { why: "dividir por 100 é só para exibir; o cálculo ficou em inteiros", contains: "formatoReal.format(centavos / 100)" },
+    ],
+  },
+  {
+    id: "ts-22-cache-lru",
+    file: "ts-22-cache-lru.ts",
+    language: "typescript",
+    about: "Código limpo: cache LRU sobre a ordem de inserção do Map.",
+    issues: [],
+    traps: [
+      { why: "o `as V` é seguro: o has() logo acima garante a chave (e preserva valores undefined)", contains: "const valor = this.itens.get(chave) as V;" },
+      { why: "Map itera na ordem de inserção; com size > capacidade >= 1 há sempre uma chave", contains: "const maisAntiga = this.itens.keys().next().value as K;" },
+    ],
+  },
+  {
+    id: "py-23-slug",
+    file: "py-23-slug.py",
+    language: "python",
+    about: "Código limpo: slug com remoção de acentos e corte no tamanho.",
+    issues: [],
+    traps: [
+      { why: "descartar o que não é ASCII depois do NFKD é o objetivo (tira acentos); o vazio está documentado", contains: '.encode("ascii", "ignore")' },
+      { why: "o rstrip depois do corte evita hífen no fim", contains: 'return slug[:max_len].rstrip("-")' },
+    ],
+  },
+  {
+    id: "ts-24-flags",
+    file: "ts-24-flags.ts",
+    language: "typescript",
+    about: "Código limpo: leitura de flag de configuração com valores aceitos explícitos.",
+    issues: [],
+    traps: [
+      { why: "string vazia usar o padrão é intencional e está documentado", contains: "if (!valor) return padrao;" },
+      { why: "a mensagem não inclui o valor lido, só o nome da flag", contains: "throw new Error(`Valor inválido para a flag ${nome}`);" },
+    ],
+  },
+  {
+    id: "py-25-retentativas",
+    file: "py-25-retentativas.py",
+    language: "python",
+    about: "Código limpo: retentativas com espera exponencial só para erros transitórios.",
+    issues: [],
+    traps: [
+      { why: "captura só a tupla de erros transitórios, não Exception", contains: "except erros:" },
+      { why: "na última tentativa relança o erro original com o traceback", contains: "if tentativa == tentativas:" },
+    ],
+  },
 ];
 
 export interface ResolvedCase extends CaseSpec {

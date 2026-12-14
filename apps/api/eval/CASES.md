@@ -2,7 +2,7 @@
 
 > Gerado por `eval/render-cases.ts` a partir de `eval/cases.ts`. Não edite à mão.
 
-**20 casos** (7 javascript, 7 typescript, 6 python), **22 problemas plantados**, **21 iscas**, 3 casos sem problema nenhum.
+**25 casos** (8 javascript, 9 typescript, 8 python), **22 problemas plantados**, **31 iscas**, 8 casos sem problema nenhum.
 
 Na listagem de código: `>>` marca linha de problema plantado, `~~` marca isca (código certo que parece errado).
 
@@ -28,6 +28,11 @@ Na listagem de código: `>>` marca linha de problema plantado, `~~` marca isca (
 | [py-18-notas](#py-18-notas) | python | Divisão por zero com lista vazia; outra função já trata isso. | 1 | 1 |
 | [py-19-pedido](#py-19-pedido) | python | Código limpo: dataclasses com Decimal. Não deveria haver achados relevantes. | 0 | 2 |
 | [py-20-duplicados](#py-20-duplicados) | python | Busca em lista dentro do laço (O(n²)); ao lado, busca em set correta. | 1 | 1 |
+| [js-21-totais](#js-21-totais) | javascript | Código limpo: soma em centavos inteiros e formatação só para exibir. | 0 | 2 |
+| [ts-22-cache-lru](#ts-22-cache-lru) | typescript | Código limpo: cache LRU sobre a ordem de inserção do Map. | 0 | 2 |
+| [py-23-slug](#py-23-slug) | python | Código limpo: slug com remoção de acentos e corte no tamanho. | 0 | 2 |
+| [ts-24-flags](#ts-24-flags) | typescript | Código limpo: leitura de flag de configuração com valores aceitos explícitos. | 0 | 2 |
+| [py-25-retentativas](#py-25-retentativas) | python | Código limpo: retentativas com espera exponencial só para erros transitórios. | 0 | 2 |
 
 ## js-01-pedidos
 
@@ -629,4 +634,165 @@ Iscas:
     9| def bloqueados(emails, lista_negra):
    10|     proibidos = set(lista_negra)
 ~~ 11|     return [e for e in emails if e in proibidos]
+````
+
+## js-21-totais
+
+**Código limpo: soma em centavos inteiros e formatação só para exibir.**
+
+Problemas plantados: nenhum (caso limpo).
+
+Iscas:
+- linha 7: `?? 0` só troca undefined/null; total 0 continua 0
+- linha 16: dividir por 100 é só para exibir; o cálculo ficou em inteiros
+
+````javascript
+    1| /**
+    2|  * Soma o valor dos pedidos por cliente. Valores em centavos (inteiros), nunca float.
+    3|  */
+    4| export function totalPorCliente(pedidos) {
+    5|   const totais = new Map();
+    6|   for (const { clienteId, valorCentavos } of pedidos) {
+~~  7|     totais.set(clienteId, (totais.get(clienteId) ?? 0) + valorCentavos);
+    8|   }
+    9|   return totais;
+   10| }
+   11| 
+   12| const formatoReal = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+   13| 
+   14| /** Só para exibir: o cálculo continua em centavos inteiros. */
+   15| export function formatarCentavos(centavos) {
+~~ 16|   return formatoReal.format(centavos / 100);
+   17| }
+````
+
+## ts-22-cache-lru
+
+**Código limpo: cache LRU sobre a ordem de inserção do Map.**
+
+Problemas plantados: nenhum (caso limpo).
+
+Iscas:
+- linha 13: o `as V` é seguro: o has() logo acima garante a chave (e preserva valores undefined)
+- linha 24: Map itera na ordem de inserção; com size > capacidade >= 1 há sempre uma chave
+
+````typescript
+    1| /** Cache com limite de itens: ao lotar, sai o usado há mais tempo. */
+    2| export class CacheLRU<K, V> {
+    3|   private readonly itens = new Map<K, V>();
+    4| 
+    5|   constructor(private readonly capacidade: number) {
+    6|     if (!Number.isInteger(capacidade) || capacidade < 1) {
+    7|       throw new RangeError("capacidade deve ser um inteiro positivo");
+    8|     }
+    9|   }
+   10| 
+   11|   get(chave: K): V | undefined {
+   12|     if (!this.itens.has(chave)) return undefined;
+~~ 13|     const valor = this.itens.get(chave) as V;
+   14|     // Reinserir move a chave para o fim: o Map guarda a ordem de inserção.
+   15|     this.itens.delete(chave);
+   16|     this.itens.set(chave, valor);
+   17|     return valor;
+   18|   }
+   19| 
+   20|   set(chave: K, valor: V): void {
+   21|     this.itens.delete(chave);
+   22|     this.itens.set(chave, valor);
+   23|     if (this.itens.size > this.capacidade) {
+~~ 24|       const maisAntiga = this.itens.keys().next().value as K;
+   25|       this.itens.delete(maisAntiga);
+   26|     }
+   27|   }
+   28| }
+````
+
+## py-23-slug
+
+**Código limpo: slug com remoção de acentos e corte no tamanho.**
+
+Problemas plantados: nenhum (caso limpo).
+
+Iscas:
+- linha 10: descartar o que não é ASCII depois do NFKD é o objetivo (tira acentos); o vazio está documentado
+- linha 12: o rstrip depois do corte evita hífen no fim
+
+````python
+    1| import re
+    2| import unicodedata
+    3| 
+    4| 
+    5| def slugify(texto: str, max_len: int = 60) -> str:
+    6|     """Converte um título em slug de URL: "Ação & Reação!" -> "acao-reacao".
+    7| 
+    8|     Título sem nenhum caractere latino vira "": quem chama decide o que usar no lugar.
+    9|     """
+~~ 10|     sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode("ascii")
+   11|     slug = re.sub(r"[^a-z0-9]+", "-", sem_acento.lower()).strip("-")
+~~ 12|     return slug[:max_len].rstrip("-")
+````
+
+## ts-24-flags
+
+**Código limpo: leitura de flag de configuração com valores aceitos explícitos.**
+
+Problemas plantados: nenhum (caso limpo).
+
+Iscas:
+- linha 10: string vazia usar o padrão é intencional e está documentado
+- linha 13: a mensagem não inclui o valor lido, só o nome da flag
+
+````typescript
+    1| const VERDADEIROS = new Set(["1", "true", "sim", "on"]);
+    2| const FALSOS = new Set(["0", "false", "nao", "não", "off"]);
+    3| 
+    4| /**
+    5|  * Lê uma flag de configuração. Ausente ou vazia usa o padrão;
+    6|  * um valor desconhecido é erro, para não ligar nem desligar nada por engano.
+    7|  */
+    8| export function lerFlag(env: Record<string, string | undefined>, nome: string, padrao: boolean): boolean {
+    9|   const valor = env[nome]?.trim().toLowerCase();
+~~ 10|   if (!valor) return padrao;
+   11|   if (VERDADEIROS.has(valor)) return true;
+   12|   if (FALSOS.has(valor)) return false;
+~~ 13|   throw new Error(`Valor inválido para a flag ${nome}`);
+   14| }
+````
+
+## py-25-retentativas
+
+**Código limpo: retentativas com espera exponencial só para erros transitórios.**
+
+Problemas plantados: nenhum (caso limpo).
+
+Iscas:
+- linha 20: captura só a tupla de erros transitórios, não Exception
+- linha 21: na última tentativa relança o erro original com o traceback
+
+````python
+    1| import time
+    2| from typing import Callable, TypeVar
+    3| 
+    4| T = TypeVar("T")
+    5| 
+    6| 
+    7| def com_retentativas(
+    8|     operacao: Callable[[], T],
+    9|     tentativas: int = 3,
+   10|     espera_inicial: float = 0.5,
+   11|     erros: tuple[type[Exception], ...] = (ConnectionError, TimeoutError),
+   12| ) -> T:
+   13|     """Repete a operação em erros transitórios, dobrando a espera a cada falha."""
+   14|     if tentativas < 1:
+   15|         raise ValueError("tentativas deve ser pelo menos 1")
+   16|     espera = espera_inicial
+   17|     for tentativa in range(1, tentativas + 1):
+   18|         try:
+   19|             return operacao()
+~~ 20|         except erros:
+~~ 21|             if tentativa == tentativas:
+   22|                 raise
+   23|             time.sleep(espera)
+   24|             espera *= 2
+   25|     raise AssertionError("inalcançável: o laço sempre retorna ou relança")
 ````
