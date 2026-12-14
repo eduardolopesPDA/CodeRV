@@ -134,6 +134,8 @@ function ShorteningCard({
               </div>
             }
             options={{
+              originalAriaLabel: `Antes: ${shortening.title}`,
+              modifiedAriaLabel: `Depois: ${shortening.title}`,
               readOnly: true,
               originalEditable: false,
               renderSideBySide: true,
