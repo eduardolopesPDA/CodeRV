@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { ANALYSIS_CATEGORIES } from "../categories";
 import { z } from "zod";
 import { summarizeProjectHistory } from "../project-history";
 import { checkPackage } from "./osv";
@@ -123,8 +124,7 @@ const checkPackageTool: ReviewTool = {
   },
 };
 
-const CATEGORIES = ["bugs", "seguranca", "performance", "legibilidade", "boas_praticas"] as const;
-const projectHistoryInput = z.object({ category: z.enum(CATEGORIES).nullable() });
+const projectHistoryInput = z.object({ category: z.enum(ANALYSIS_CATEGORIES).nullable() });
 
 const projectHistoryTool: ReviewTool = {
   definition: {
@@ -141,7 +141,7 @@ const projectHistoryTool: ReviewTool = {
       properties: {
         // A API não aceita enum junto com type: ["string", "null"]; anyOf resolve.
         category: {
-          anyOf: [{ type: "string", enum: [...CATEGORIES] }, { type: "null" }],
+          anyOf: [{ type: "string", enum: [...ANALYSIS_CATEGORIES] }, { type: "null" }],
           description: "Filtra por categoria, ou null para todas.",
         },
       },

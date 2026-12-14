@@ -1,10 +1,12 @@
 import { NextFunction, Response, Router } from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
+import { Depth } from "@prisma/client";
 import { z } from "zod";
 import { AuthenticatedRequest, requireAuth } from "../auth/auth.middleware";
 import { getUserProject } from "../projects/projects.service";
 import { AiRefusalError, AiTruncatedError } from "./ai/llm-client";
+import { ANALYSIS_CATEGORIES } from "./categories";
 import { createAnalysis, getUserAnalysis, listProjectAnalyses } from "./analysis.service";
 
 function respondToKnownAiError(err: unknown, res: Response): boolean {
@@ -61,7 +63,7 @@ const aiCallRateLimiter = rateLimit({
 export const projectAnalysesRouter = Router({ mergeParams: true });
 projectAnalysesRouter.use(requireAuth);
 
-const categorySchema = z.enum(["bugs", "seguranca", "performance", "legibilidade", "boas_praticas"]);
+const categorySchema = z.enum(ANALYSIS_CATEGORIES);
 
 const MAX_CODE_LENGTH = 50_000;
 
@@ -73,7 +75,7 @@ const createAnalysisSchema = z.object({
     .min(1)
     .max(MAX_CODE_LENGTH, `O código não pode ultrapassar ${MAX_CODE_LENGTH} caracteres por análise`),
   language: z.enum(SUPPORTED_LANGUAGES),
-  depth: z.enum(["RAPIDA", "PADRAO", "DETALHADA"]),
+  depth: z.enum(Depth),
   categories: z.array(categorySchema).min(1, "Escolha pelo menos uma categoria"),
   shortenings: z.boolean().default(true),
   nextSteps: z.boolean().default(true),

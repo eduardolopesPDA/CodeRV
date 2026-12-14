@@ -1,10 +1,12 @@
 // Zod 4: os helpers do SDK da Anthropic (zodOutputFormat) exigem schemas do Zod 4.
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { Severity } from "@prisma/client";
+import { ANALYSIS_CATEGORIES } from "../categories";
 
 export const aiFindingSchema = z.object({
-  category: z.enum(["bugs", "seguranca", "performance", "legibilidade", "boas_praticas"]),
-  severity: z.enum(["BAIXA", "MEDIA", "ALTA"]),
+  category: z.enum(ANALYSIS_CATEGORIES),
+  severity: z.enum(Severity),
   line: z.number().int().nullable(),
   // Trecho exato da linha apontada; o servidor confere no código (ai/anchor.ts).
   snippet: z.string().nullable(),

@@ -1,3 +1,4 @@
+import type { Depth, Severity } from "@prisma/client";
 import { prisma } from "../../infra/prisma/client";
 import { AiAnalysisResult, runAiAnalysis } from "./ai/ai-analyzer";
 import type { ProjectContext } from "./ai/prompt";
@@ -8,7 +9,7 @@ import { filterDuplicateAiFindings } from "./dedupe-ai-findings";
 
 export interface ReviewFinding {
   category: string;
-  severity: "BAIXA" | "MEDIA" | "ALTA";
+  severity: Severity;
   line: number | null;
   description: string;
   suggestion?: string | null;
@@ -19,7 +20,7 @@ export interface ReviewFinding {
 export interface CreateAnalysisInput {
   code: string;
   language: string;
-  depth: "RAPIDA" | "PADRAO" | "DETALHADA";
+  depth: Depth;
   categories: string[];
   projectContext?: ProjectContext;
   history?: ToolContext["history"];
