@@ -7,6 +7,7 @@ import { FindingCard } from "@/components/findings/FindingCard";
 import { Legend } from "@/components/findings/Legend";
 import { formatRelative, plural } from "@/lib/format";
 import { AnalysisStats } from "./AnalysisStats";
+import { NextStepsSection } from "./NextStepsSection";
 import { ShorteningsSection } from "./ShorteningsSection";
 import {
   DEPTH_LABELS,
@@ -181,6 +182,11 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
       <ShorteningsSection
         shortenings={analysis.shortenings}
         language={analysis.language}
+      />
+
+      <NextStepsSection
+        nextSteps={analysis.nextSteps}
+        projectId={analysis.projectId}
       />
     </div>
   );

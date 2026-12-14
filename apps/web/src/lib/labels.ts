@@ -2,6 +2,7 @@ import type {
   AnalysisCategory,
   Depth,
   FindingSource,
+  NextStepEffort,
   Severity,
 } from "./api/types";
 
@@ -90,3 +91,9 @@ export function languageLabel(value: string): string {
     value.charAt(0).toUpperCase() + value.slice(1)
   );
 }
+
+export const NEXT_STEP_EFFORT_LABELS: Record<NextStepEffort, string> = {
+  pequeno: "esforço pequeno",
+  medio: "esforço médio",
+  grande: "esforço grande",
+};

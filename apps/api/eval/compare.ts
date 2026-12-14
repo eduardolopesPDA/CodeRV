@@ -19,6 +19,7 @@ const METRICS: { id: string; better: "higher" | "lower" }[] = [
   { id: "limpo_ok", better: "higher" },
   { id: "enxuto_ok", better: "higher" },
   { id: "encurta_ok", better: "higher" },
+  { id: "passos_ok", better: "higher" },
   { id: "recusa", better: "lower" },
 ];
 

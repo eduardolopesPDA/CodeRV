@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import { app } from "./app";
 import { prisma } from "./infra/prisma/client";
 import { runAiAnalysis, type AiAnalysisResult } from "./modules/analysis/ai/ai-analyzer";
+import { summarizeProjectHistory } from "./modules/analysis/project-history";
 
 // Testes de integração das rotas contra um Postgres de verdade (TEST_DATABASE_URL; ver
 // test/global-setup.ts). A IA é trocada por uma resposta fixa: nada sai para a Anthropic.
@@ -17,6 +18,11 @@ const { aiResult } = vi.hoisted(() => ({
       { title: "t", explanation: "e", before: "const a = 1;", after: "const a=1", lineStart: 1, lineEnd: 1 },
     ],
     droppedShortenings: 0,
+    nextSteps: [
+      { kind: "melhoria", title: "Tratar erros", rationale: "r", effort: "pequeno" },
+      { kind: "funcionalidade", title: "Paginação", rationale: "r", effort: "medio" },
+    ],
+    droppedNextSteps: 0,
     model: "claude-haiku-5-5",
     rounds: 1,
     toolCalls: {},
@@ -195,6 +201,27 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
         .expect(201);
       const analysis = (await dono.get(`/analyses/${created.body.id}`).expect(200)).body;
       expect(analysis.shortenings).toBeNull();
+    });
+  });
+
+  describe("próximos passos", () => {
+    it("pedidos: ficam salvos com a análise, na ordem da IA", async () => {
+      const analysis = (await dono.get(`/analyses/${analysisId}`).expect(200)).body;
+      expect(analysis.nextSteps.map((step: { title: string }) => step.title)).toEqual(["Tratar erros", "Paginação"]);
+    });
+
+    it("project_history devolve os títulos, para a IA não repetir sugestões", async () => {
+      const history = await summarizeProjectHistory(projectId, null);
+      expect(history.recentAnalyses[0].nextSteps).toEqual(["Tratar erros", "Paginação"]);
+    });
+
+    it("desligados: a análise guarda null", async () => {
+      const created = await dono
+        .post(`/projects/${projectId}/analyses`)
+        .send({ ...analysisBody, nextSteps: false })
+        .expect(201);
+      const analysis = (await dono.get(`/analyses/${created.body.id}`).expect(200)).body;
+      expect(analysis.nextSteps).toBeNull();
     });
   });
 });

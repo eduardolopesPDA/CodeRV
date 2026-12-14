@@ -1,0 +1,564 @@
+diff --git a/apps/api/eval/compare.ts b/apps/api/eval/compare.ts
+index 425d0f2..37e8364 100644
+--- a/apps/api/eval/compare.ts
++++ b/apps/api/eval/compare.ts
+@@ -19,6 +19,7 @@ const METRICS: { id: string; better: "higher" | "lower" }[] = [
+   { id: "limpo_ok", better: "higher" },
+   { id: "enxuto_ok", better: "higher" },
+   { id: "encurta_ok", better: "higher" },
++  { id: "passos_ok", better: "higher" },
+   { id: "recusa", better: "lower" },
+ ];
+ 
+diff --git a/apps/api/eval/run-eval.mjs b/apps/api/eval/run-eval.mjs
+index 322c70c..a7749f9 100644
+--- a/apps/api/eval/run-eval.mjs
++++ b/apps/api/eval/run-eval.mjs
+@@ -195,6 +195,8 @@ async function runCase(input, ctx) {
+       findings: review.findings,
+       shortenings: review.ai.shortenings,
+       dropped_shortenings: review.ai.droppedShortenings,
++      next_steps: review.ai.nextSteps,
++      dropped_next_steps: review.ai.droppedNextSteps,
+       model: review.ai.model,
+       usage: review.ai.usage,
+       stop_reason: 'end_turn',
+@@ -206,6 +208,8 @@ async function runCase(input, ctx) {
+         ...turnsFromMessages(review.ai.messages),
+         { role: 'assistant', content: `Encurtações aceitas (${review.ai.shortenings.length}; descartadas pela validação: ${review.ai.droppedShortenings}):\n${JSON.stringify(review.ai.shortenings, null, 2)}` },
+         { role: 'assistant', content: `Achados aceitos (depois da ancoragem e da deduplicação):\n${JSON.stringify(ai, null, 2)}` },
++        // Ao lado dos achados, para conferir à mão que nenhum próximo passo repete um achado (spec §13).
++        { role: 'assistant', content: `Próximos passos aceitos (${review.ai.nextSteps.length}; cortados pela validação: ${review.ai.droppedNextSteps}):\n${JSON.stringify(review.ai.nextSteps, null, 2)}` },
+       ]),
+     };
+   } catch (e) {
+@@ -223,10 +227,15 @@ async function runCase(input, ctx) {
+   }
+ }
+ 
+-/** Notas programáticas (eval/grade.ts); não há IA juíza nem referência pareada. */
++/**
++ * Notas programáticas (eval/grade.ts); não há IA juíza nem referência pareada.
++ * passos_ok: 1 se a IA respeitou os limites de próximos passos (por tipo e profundidade, e no
++ * máximo 2 funcionalidades sem contexto) sem título repetido, ou seja, a validação não cortou nada.
++ */
+ async function gradeCase(input, run) {
+   if (run.refused) return { grade: { recusa: 1 } };
+-  return { grade: { ...gradeFindings(input, run.findings, run.shortenings ?? []), recusa: 0 } };
++  const nextSteps = run.dropped_next_steps != null ? { passos_ok: run.dropped_next_steps === 0 ? 1 : 0 } : {};
++  return { grade: { ...gradeFindings(input, run.findings, run.shortenings ?? []), ...nextSteps, recusa: 0 } };
+ }
+ 
+ function perfFrom(run) {
+@@ -241,6 +250,8 @@ function perfFrom(run) {
+     ai_findings: run.findings.filter((f) => f.source === 'AI').length,
+     shortenings: run.shortenings?.length ?? 0,
+     dropped_shortenings: run.dropped_shortenings ?? 0,
++    next_steps: run.next_steps?.length ?? 0,
++    dropped_next_steps: run.dropped_next_steps ?? 0,
+   };
+ }
+ 
+diff --git a/apps/api/src/modules/analysis/ai/ai-analyzer.ts b/apps/api/src/modules/analysis/ai/ai-analyzer.ts
+index da083c5..4285e9f 100644
+--- a/apps/api/src/modules/analysis/ai/ai-analyzer.ts
++++ b/apps/api/src/modules/analysis/ai/ai-analyzer.ts
+@@ -1,21 +1,26 @@
+ import type { Depth } from "@prisma/client";
+ import type { Effort } from "./llm-client";
+-import { buildSystemPrompt, buildUserPrompt, BuildUserPromptInput, ProjectContext } from "./prompt";
++import { nextStepLimits, validateNextSteps } from "./next-steps";
++import { buildSystemPrompt, buildUserPrompt, BuildUserPromptInput, hasContent, ProjectContext } from "./prompt";
+ import { runReviewLoop, ReviewLoopResult } from "./review-loop";
+ import { validateShortenings, ValidShortening } from "./shortenings";
+ import type { ToolContext } from "./tools";
+ 
+-export type AiAnalysisInput = Omit<BuildUserPromptInput, "previousAnalyses" | "maxShortenings"> & {
++export type AiAnalysisInput = Omit<BuildUserPromptInput, "previousAnalyses" | "maxShortenings" | "maxNextSteps"> & {
+   projectContext?: ProjectContext;
+   history?: ToolContext["history"];
+   // Pedir encurtações (padrão: sim).
+   shortenings?: boolean;
++  // Pedir próximos passos (padrão: sim).
++  nextSteps?: boolean;
+ };
+ 
+ export type AiAnalysisResult = Omit<ReviewLoopResult, "shortenings"> & {
+   shortenings: ValidShortening[];
+   // Encurtações descartadas pela validação (§9.1).
+   droppedShortenings: number;
++  // Próximos passos cortados pela validação (limite por tipo ou título repetido).
++  droppedNextSteps: number;
+ };
+ 
+ const EFFORT_BY_DEPTH: Record<Depth, Effort> = {
+@@ -40,9 +45,13 @@ const MAX_SHORTENINGS_BY_DEPTH: Record<Depth, number> = {
+ export async function runAiAnalysis(input: AiAnalysisInput): Promise<AiAnalysisResult> {
+   const history = input.history ?? null;
+   const maxShortenings = input.shortenings === false ? 0 : MAX_SHORTENINGS_BY_DEPTH[input.depth];
++  const maxNextSteps = nextStepLimits(input.depth, {
++    requested: input.nextSteps !== false,
++    hasProjectContext: hasContent(input.projectContext),
++  });
+   const result = await runReviewLoop({
+     system: buildSystemPrompt(input.projectContext),
+-    user: buildUserPrompt({ ...input, previousAnalyses: history?.previousAnalyses ?? 0, maxShortenings }),
++    user: buildUserPrompt({ ...input, previousAnalyses: history?.previousAnalyses ?? 0, maxShortenings, maxNextSteps }),
+     code: input.code,
+     language: input.language,
+     history,
+@@ -50,5 +59,12 @@ export async function runAiAnalysis(input: AiAnalysisInput): Promise<AiAnalysisR
+     maxRounds: MAX_ROUNDS_BY_DEPTH[input.depth],
+   });
+   const { accepted, rejected } = validateShortenings(input.code, input.language, result.shortenings, maxShortenings);
+-  return { ...result, shortenings: accepted, droppedShortenings: rejected.length };
++  const nextSteps = validateNextSteps(result.nextSteps, maxNextSteps);
++  return {
++    ...result,
++    shortenings: accepted,
++    droppedShortenings: rejected.length,
++    nextSteps: nextSteps.accepted,
++    droppedNextSteps: nextSteps.dropped,
++  };
+ }
+diff --git a/apps/api/src/modules/analysis/ai/next-steps.test.ts b/apps/api/src/modules/analysis/ai/next-steps.test.ts
+new file mode 100644
+index 0000000..2449a1b
+--- /dev/null
++++ b/apps/api/src/modules/analysis/ai/next-steps.test.ts
+@@ -0,0 +1,63 @@
++import { describe, expect, it } from "vitest";
++import { nextStepLimits, validateNextSteps } from "./next-steps";
++import type { AiNextStep } from "./schema";
++
++const step = (kind: AiNextStep["kind"], title: string): AiNextStep => ({
++  kind,
++  title,
++  rationale: "r",
++  effort: "pequeno",
++});
++
++describe("validateNextSteps", () => {
++  it("mantém a ordem da IA e corta o que passa do limite de cada tipo", () => {
++    const steps = [
++      step("melhoria", "m1"),
++      step("funcionalidade", "f1"),
++      step("melhoria", "m2"),
++      step("funcionalidade", "f2"),
++      step("melhoria", "m3"),
++    ];
++    const { accepted, dropped } = validateNextSteps(steps, { improvements: 2, features: 1 });
++    expect(accepted.map((s) => s.title)).toEqual(["m1", "f1", "m2"]);
++    expect(dropped).toBe(2);
++  });
++
++  it("descarta título repetido (sem diferenciar maiúsculas e espaços) e título vazio", () => {
++    const steps = [step("melhoria", "Tratar erros"), step("funcionalidade", " tratar ERROS "), step("melhoria", "  ")];
++    const { accepted, dropped } = validateNextSteps(steps, { improvements: 5, features: 5 });
++    expect(accepted.map((s) => s.title)).toEqual(["Tratar erros"]);
++    expect(dropped).toBe(2);
++  });
++
++  it("com limites zerados não aceita nada", () => {
++    expect(validateNextSteps([step("melhoria", "m")], { improvements: 0, features: 0 }).accepted).toEqual([]);
++  });
++});
++
++describe("nextStepLimits", () => {
++  it("segue a profundidade quando o projeto tem contexto", () => {
++    expect(nextStepLimits("RAPIDA", { requested: true, hasProjectContext: true })).toEqual({
++      improvements: 3,
++      features: 2,
++    });
++    expect(nextStepLimits("DETALHADA", { requested: true, hasProjectContext: true })).toEqual({
++      improvements: 5,
++      features: 5,
++    });
++  });
++
++  it("sem contexto do projeto, no máximo 2 funcionalidades", () => {
++    expect(nextStepLimits("DETALHADA", { requested: true, hasProjectContext: false })).toEqual({
++      improvements: 5,
++      features: 2,
++    });
++  });
++
++  it("zera tudo quando o usuário não pediu", () => {
++    expect(nextStepLimits("PADRAO", { requested: false, hasProjectContext: true })).toEqual({
++      improvements: 0,
++      features: 0,
++    });
++  });
++});
+diff --git a/apps/api/src/modules/analysis/ai/next-steps.ts b/apps/api/src/modules/analysis/ai/next-steps.ts
+new file mode 100644
+index 0000000..bc28ce0
+--- /dev/null
++++ b/apps/api/src/modules/analysis/ai/next-steps.ts
+@@ -0,0 +1,52 @@
++import type { Depth } from "@prisma/client";
++import type { AiNextStep } from "./schema";
++
++// Validação dos próximos passos (docs/specs/coderv-com-claude.md, §9.2). Determinística:
++// limite por tipo e título repetido. "Não repetir um achado" fica no prompt e é conferido
++// no eval: os textos nunca são iguais, e uma regra por código descartaria sugestões boas.
++
++export interface NextStepLimits {
++  improvements: number;
++  features: number;
++}
++
++const MAX_BY_DEPTH: Record<Depth, NextStepLimits> = {
++  RAPIDA: { improvements: 3, features: 2 },
++  PADRAO: { improvements: 5, features: 3 },
++  DETALHADA: { improvements: 5, features: 5 },
++};
++
++// Sem contexto do projeto, a IA só vê o trecho: no máximo 2 funcionalidades.
++const MAX_FEATURES_WITHOUT_CONTEXT = 2;
++
++export function nextStepLimits(
++  depth: Depth,
++  { requested, hasProjectContext }: { requested: boolean; hasProjectContext: boolean }
++): NextStepLimits {
++  if (!requested) return { improvements: 0, features: 0 };
++  const limits = MAX_BY_DEPTH[depth];
++  if (hasProjectContext) return limits;
++  return { ...limits, features: Math.min(limits.features, MAX_FEATURES_WITHOUT_CONTEXT) };
++}
++
++const normalizeTitle = (title: string) => title.trim().toLowerCase();
++
++// Mantém a ordem da IA (prioridade). Corta o que passar do limite de cada tipo e o título repetido.
++export function validateNextSteps(
++  steps: AiNextStep[],
++  limits: NextStepLimits
++): { accepted: AiNextStep[]; dropped: number } {
++  const accepted: AiNextStep[] = [];
++  const titles = new Set<string>();
++  const count = { melhoria: 0, funcionalidade: 0 };
++  const max = { melhoria: limits.improvements, funcionalidade: limits.features };
++
++  for (const step of steps) {
++    const title = normalizeTitle(step.title);
++    if (!title || titles.has(title) || count[step.kind] >= max[step.kind]) continue;
++    titles.add(title);
++    count[step.kind] += 1;
++    accepted.push(step);
++  }
++  return { accepted, dropped: steps.length - accepted.length };
++}
+diff --git a/apps/api/src/modules/analysis/ai/prompt.ts b/apps/api/src/modules/analysis/ai/prompt.ts
+index 3a1d79f..8907901 100644
+--- a/apps/api/src/modules/analysis/ai/prompt.ts
++++ b/apps/api/src/modules/analysis/ai/prompt.ts
+@@ -1,6 +1,7 @@
+ import type Anthropic from "@anthropic-ai/sdk";
+ import type { Depth } from "@prisma/client";
+ import type { StaticFinding } from "../analyzers/analyzer.interface";
++import type { NextStepLimits } from "./next-steps";
+ 
+ export interface BuildUserPromptInput {
+   code: string;
+@@ -12,6 +13,8 @@ export interface BuildUserPromptInput {
+   previousAnalyses?: number;
+   // Máximo de encurtações pedidas; 0 desliga.
+   maxShortenings: number;
++  // Máximo de próximos passos por tipo; os dois em 0 desligam.
++  maxNextSteps: NextStepLimits;
+ }
+ 
+ // Contexto do projeto (docs/specs/coderv-com-claude.md, §7.1): descrição livre e arquivos-chave.
+@@ -46,6 +49,14 @@ Encurtações ("shortenings"):
+ - Não sugira encurtação que corrige um bug (isso é achado) nem que só troca nomes ou formatação. Se o código já estiver enxuto, devolva a lista vazia: é melhor nenhuma sugestão do que uma forçada.
+ - Em TypeScript e JavaScript, o servidor aplica a troca e descarta a encurtação que criar erro de tipo; a ferramenta type_check ajuda a testar antes.
+ 
++Próximos passos ("nextSteps"):
++- O que fazer depois de corrigir os achados, em ordem de prioridade (o mais importante primeiro).
++- "melhoria": mudança no código analisado que não é a correção de um problema: tratar erros, separar funções, cobrir casos de borda, escrever testes. NUNCA repita como melhoria algo que já está em "findings", em "shortenings" ou nos achados da análise estática: o que é problema vai em "findings".
++- "funcionalidade": algo novo que faria sentido construir, com base no que o código faz e no contexto do projeto. Sem contexto do projeto, a "rationale" diz que a sugestão se baseia só no trecho analisado.
++- "title" é curto (até 8 palavras). "rationale" explica o porquê, citando o código ou o contexto do projeto. "effort" estima o trabalho: pequeno (até uma hora), medio (algumas horas), grande (um dia ou mais).
++- Se consultar project_history, não repita próximos passos sugeridos nas revisões recentes.
++- Escreva "title" e "rationale" em português do Brasil.
++
+ Ferramentas:
+ - Você tem ferramentas para confirmar problemas no código (o que cada uma faz está na definição dela). Use quando ajudarem a confirmar a linha ou a existência de um problema. Não é obrigatório usar.
+ 
+@@ -63,7 +74,7 @@ function renderProjectContext(context: ProjectContext): string {
+   return `<contexto_do_projeto>\n${parts.join("\n\n")}\n</contexto_do_projeto>`;
+ }
+ 
+-function hasContent(context: ProjectContext | undefined): context is ProjectContext {
++export function hasContent(context: ProjectContext | undefined): context is ProjectContext {
+   return Boolean(context && (context.description || context.files.length > 0));
+ }
+ 
+@@ -88,6 +99,11 @@ function shorteningsLine(max: number): string {
+   return max > 0 ? `Encurtações: no máximo ${max}.` : "Encurtações: não sugerir (devolva a lista vazia).";
+ }
+ 
++function nextStepsLine({ improvements, features }: NextStepLimits): string {
++  if (improvements === 0 && features === 0) return "Próximos passos: não sugerir (devolva a lista vazia).";
++  return `Próximos passos: no máximo ${improvements} melhorias e ${features} funcionalidades.`;
++}
++
+ // Fica no prompt do usuário, não no system: o número muda a cada análise e quebraria o cache.
+ function historyLine(previousAnalyses: number): string {
+   if (previousAnalyses === 0) return "";
+@@ -108,6 +124,7 @@ Linguagem: ${input.language}
+ Profundidade: ${input.depth}
+ Categorias solicitadas: ${input.categories.join(", ")}
+ ${shorteningsLine(input.maxShortenings)}
++${nextStepsLine(input.maxNextSteps)}
+ ${historyLine(input.previousAnalyses ?? 0)}
+ ## Código a ser analisado (cada linha vem prefixada com o seu número, "N| ")
+ \`\`\`${input.language}
+diff --git a/apps/api/src/modules/analysis/ai/review-loop.test.ts b/apps/api/src/modules/analysis/ai/review-loop.test.ts
+index 03559fb..c87447d 100644
+--- a/apps/api/src/modules/analysis/ai/review-loop.test.ts
++++ b/apps/api/src/modules/analysis/ai/review-loop.test.ts
+@@ -32,8 +32,8 @@ const reply = (content: unknown[], stop_reason = "end_turn") => ({
+   content,
+ });
+ const toolUse = (id: string, name: string, input: unknown) => ({ type: "tool_use", id, name, input });
+-const finalJson = (findings: unknown[], shortenings: unknown[] = []) =>
+-  reply([{ type: "text", text: JSON.stringify({ findings, shortenings }) }]);
++const finalJson = (findings: unknown[], shortenings: unknown[] = [], nextSteps: unknown[] = []) =>
++  reply([{ type: "text", text: JSON.stringify({ findings, shortenings, nextSteps }) }]);
+ const finding = (line: number, snippet: string, extra: Record<string, unknown> = {}) => ({
+   category: "bugs",
+   severity: "MEDIA",
+@@ -118,6 +118,12 @@ describe("runReviewLoop", () => {
+     expect((await runReviewLoop(input())).shortenings).toEqual([shortening]);
+   });
+ 
++  it("devolve os próximos passos como vieram (a validação é de quem chama)", async () => {
++    const step = { kind: "melhoria", title: "t", rationale: "r", effort: "pequeno" };
++    replies.push(finalJson([], [], [step]));
++    expect((await runReviewLoop(input())).nextSteps).toEqual([step]);
++  });
++
+   it("recusa vira AiRefusalError e corte por tokens vira AiTruncatedError", async () => {
+     replies.push(reply([], "refusal"));
+     await expect(runReviewLoop(input())).rejects.toBeInstanceOf(AiRefusalError);
+diff --git a/apps/api/src/modules/analysis/ai/review-loop.ts b/apps/api/src/modules/analysis/ai/review-loop.ts
+index 06dfc3f..121fab7 100644
+--- a/apps/api/src/modules/analysis/ai/review-loop.ts
++++ b/apps/api/src/modules/analysis/ai/review-loop.ts
+@@ -10,7 +10,7 @@ import {
+   TokenUsage,
+ } from "./llm-client";
+ import { estimateCostUsd } from "./pricing";
+-import { AI_OUTPUT_FORMAT, AiAnalysisResponse, aiAnalysisResponseSchema, AiShortening } from "./schema";
++import { AI_OUTPUT_FORMAT, AiAnalysisResponse, aiAnalysisResponseSchema, AiNextStep, AiShortening } from "./schema";
+ import { runTool, ToolContext, toolsFor } from "./tools";
+ 
+ // Loop de revisão (docs/specs/coderv-com-claude.md, §6.3): a IA chama as ferramentas
+@@ -34,6 +34,8 @@ export interface ReviewLoopResult {
+   dropped: number;
+   // Encurtações como a IA mandou; a validação (ai/shortenings.ts) fica com quem chama.
+   shortenings: AiShortening[];
++  // Próximos passos como a IA mandou; a validação (ai/next-steps.ts) fica com quem chama.
++  nextSteps: AiNextStep[];
+   model: string;
+   rounds: number;
+   toolCalls: Record<string, number>;
+@@ -155,6 +157,7 @@ export async function runReviewLoop(input: ReviewLoopInput): Promise<ReviewLoopR
+       findings: accepted,
+       dropped: rejected.length,
+       shortenings: parsed.shortenings,
++      nextSteps: parsed.nextSteps,
+       model,
+       rounds: round,
+       toolCalls,
+diff --git a/apps/api/src/modules/analysis/ai/schema.ts b/apps/api/src/modules/analysis/ai/schema.ts
+index 8a2d45b..bbf3005 100644
+--- a/apps/api/src/modules/analysis/ai/schema.ts
++++ b/apps/api/src/modules/analysis/ai/schema.ts
+@@ -24,13 +24,24 @@ export const aiShorteningSchema = z.object({
+   after: z.string(),
+ });
+ 
++// Próximo passo sugerido (§9.2), em ordem de prioridade; validado em ai/next-steps.ts.
++export const aiNextStepSchema = z.object({
++  // "melhoria": sobre o código analisado; "funcionalidade": algo novo a construir.
++  kind: z.enum(["melhoria", "funcionalidade"]),
++  title: z.string(),
++  rationale: z.string(),
++  effort: z.enum(["pequeno", "medio", "grande"]),
++});
++
+ export const aiAnalysisResponseSchema = z.object({
+   findings: z.array(aiFindingSchema),
+   shortenings: z.array(aiShorteningSchema),
++  nextSteps: z.array(aiNextStepSchema),
+ });
+ 
+ export type AiFinding = z.infer<typeof aiFindingSchema>;
+ export type AiShortening = z.infer<typeof aiShorteningSchema>;
++export type AiNextStep = z.infer<typeof aiNextStepSchema>;
+ export type AiAnalysisResponse = z.infer<typeof aiAnalysisResponseSchema>;
+ 
+ // Enviado como output_config.format: a API garante que a resposta segue o schema.
+diff --git a/apps/api/src/modules/analysis/ai/tools.ts b/apps/api/src/modules/analysis/ai/tools.ts
+index 8be5a4c..599e467 100644
+--- a/apps/api/src/modules/analysis/ai/tools.ts
++++ b/apps/api/src/modules/analysis/ai/tools.ts
+@@ -131,8 +131,9 @@ const projectHistoryTool: ReviewTool = {
+     name: "project_history",
+     description:
+       "Resume as últimas 10 revisões deste projeto: achados por categoria, regras do linter que mais se repetem " +
+-      "e os achados de IA das últimas 3 revisões (severidade, categoria, linha e descrição). " +
+-      "Use para saber se um problema já apareceu antes, antes de marcar um achado como recorrente. " +
++      "e, das últimas 3 revisões, os achados de IA (severidade, categoria, linha e descrição) e os títulos dos " +
++      "próximos passos sugeridos. Use para saber se um problema já apareceu antes, antes de marcar um achado como " +
++      "recorrente, e para não repetir próximos passos. " +
+       "Não traz o código das revisões anteriores.",
+     strict: true,
+     input_schema: {
+diff --git a/apps/api/src/modules/analysis/analysis.routes.ts b/apps/api/src/modules/analysis/analysis.routes.ts
+index 23acc4a..b74cbaa 100644
+--- a/apps/api/src/modules/analysis/analysis.routes.ts
++++ b/apps/api/src/modules/analysis/analysis.routes.ts
+@@ -76,6 +76,7 @@ const createAnalysisSchema = z.object({
+   depth: z.enum(["RAPIDA", "PADRAO", "DETALHADA"]),
+   categories: z.array(categorySchema).min(1),
+   shortenings: z.boolean().default(true),
++  nextSteps: z.boolean().default(true),
+ });
+ 
+ projectAnalysesRouter.get("/", async (req: AuthenticatedRequest, res) => {
+diff --git a/apps/api/src/modules/analysis/analysis.service.ts b/apps/api/src/modules/analysis/analysis.service.ts
+index 4fe7431..9169859 100644
+--- a/apps/api/src/modules/analysis/analysis.service.ts
++++ b/apps/api/src/modules/analysis/analysis.service.ts
+@@ -25,6 +25,8 @@ export interface CreateAnalysisInput {
+   history?: ToolContext["history"];
+   // Pedir encurtações à IA (padrão: sim).
+   shortenings?: boolean;
++  // Pedir próximos passos à IA (padrão: sim).
++  nextSteps?: boolean;
+ }
+ 
+ // Pipeline de revisão sem persistência (linter + IA + deduplicação).
+@@ -118,6 +120,17 @@ export async function createAnalysis(projectId: string, input: CreateAnalysisInp
+               lineEnd,
+             })),
+           }),
++      // Idem: null quando o usuário não pediu próximos passos.
++      ...(input.nextSteps === false
++        ? {}
++        : {
++            nextSteps: review.ai.nextSteps.map(({ kind, title, rationale, effort }) => ({
++              kind,
++              title,
++              rationale,
++              effort,
++            })),
++          }),
+       findings: {
+         create: review.findings,
+       },
+diff --git a/apps/api/src/modules/analysis/project-history.ts b/apps/api/src/modules/analysis/project-history.ts
+index 32e5b91..cd702ac 100644
+--- a/apps/api/src/modules/analysis/project-history.ts
++++ b/apps/api/src/modules/analysis/project-history.ts
+@@ -5,7 +5,7 @@ import { prisma } from "../../infra/prisma/client";
+ // Quem chama já conferiu que o projeto é do usuário.
+ 
+ const ANALYSES_SUMMARIZED = 10;
+-const ANALYSES_WITH_AI_DETAILS = 3;
++const ANALYSES_WITH_AI_DETAILS = 3; // achados de IA e próximos passos
+ const TOP_LINTER_RULES = 5;
+ const DESCRIPTION_MAX_CHARS = 150;
+ 
+@@ -13,6 +13,14 @@ function truncate(text: string, max: number): string {
+   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+ }
+ 
++// Títulos dos próximos passos salvos; [] para análises antigas ou sem próximos passos.
++function nextStepTitles(nextSteps: unknown): string[] {
++  if (!Array.isArray(nextSteps)) return [];
++  return nextSteps
++    .map((step) => (step as { title?: unknown })?.title)
++    .filter((t): t is string => typeof t === "string");
++}
++
+ function ruleIdOf(metadata: unknown): string | null {
+   const ruleId = (metadata as { ruleId?: unknown } | null)?.ruleId;
+   return typeof ruleId === "string" ? ruleId : null;
+@@ -25,6 +33,7 @@ export async function summarizeProjectHistory(projectId: string, category: strin
+     take: ANALYSES_SUMMARIZED,
+     select: {
+       createdAt: true,
++      nextSteps: true,
+       findings: {
+         where: category ? { category } : undefined,
+         select: { category: true, severity: true, line: true, description: true, source: true, metadata: true },
+@@ -47,7 +56,7 @@ export async function summarizeProjectHistory(projectId: string, category: strin
+       .sort((a, b) => b[1] - a[1])
+       .slice(0, TOP_LINTER_RULES)
+       .map(([rule, count]) => ({ rule, count })),
+-    recentAiFindings: analyses.slice(0, ANALYSES_WITH_AI_DETAILS).map((analysis) => ({
++    recentAnalyses: analyses.slice(0, ANALYSES_WITH_AI_DETAILS).map((analysis) => ({
+       date: analysis.createdAt.toISOString().slice(0, 10),
+       findings: analysis.findings
+         .filter((finding) => finding.source === "AI")
+@@ -57,6 +66,7 @@ export async function summarizeProjectHistory(projectId: string, category: strin
+           line: finding.line,
+           description: truncate(finding.description, DESCRIPTION_MAX_CHARS),
+         })),
++      nextSteps: nextStepTitles(analysis.nextSteps),
+     })),
+   };
+ }
+diff --git a/apps/api/src/routes.int.test.ts b/apps/api/src/routes.int.test.ts
+index 3825953..b68ea50 100644
+--- a/apps/api/src/routes.int.test.ts
++++ b/apps/api/src/routes.int.test.ts
+@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
+ import { app } from "./app";
+ import { prisma } from "./infra/prisma/client";
+ import { runAiAnalysis, type AiAnalysisResult } from "./modules/analysis/ai/ai-analyzer";
++import { summarizeProjectHistory } from "./modules/analysis/project-history";
+ 
+ // Testes de integração das rotas contra um Postgres de verdade (TEST_DATABASE_URL; ver
+ // test/global-setup.ts). A IA é trocada por uma resposta fixa: nada sai para a Anthropic.
+@@ -17,6 +18,11 @@ const { aiResult } = vi.hoisted(() => ({
+       { title: "t", explanation: "e", before: "const a = 1;", after: "const a=1", lineStart: 1, lineEnd: 1 },
+     ],
+     droppedShortenings: 0,
++    nextSteps: [
++      { kind: "melhoria", title: "Tratar erros", rationale: "r", effort: "pequeno" },
++      { kind: "funcionalidade", title: "Paginação", rationale: "r", effort: "medio" },
++    ],
++    droppedNextSteps: 0,
+     model: "claude-haiku-5-5",
+     rounds: 1,
+     toolCalls: {},
+@@ -197,4 +203,25 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
+       expect(analysis.shortenings).toBeNull();
+     });
+   });
++
++  describe("próximos passos", () => {
++    it("pedidos: ficam salvos com a análise, na ordem da IA", async () => {
++      const analysis = (await dono.get(`/analyses/${analysisId}`).expect(200)).body;
++      expect(analysis.nextSteps.map((step: { title: string }) => step.title)).toEqual(["Tratar erros", "Paginação"]);
++    });
++
++    it("project_history devolve os títulos, para a IA não repetir sugestões", async () => {
++      const history = await summarizeProjectHistory(projectId, null);
++      expect(history.recentAnalyses[0].nextSteps).toEqual(["Tratar erros", "Paginação"]);
++    });
++
++    it("desligados: a análise guarda null", async () => {
++      const created = await dono
++        .post(`/projects/${projectId}/analyses`)
++        .send({ ...analysisBody, nextSteps: false })
++        .expect(201);
++      const analysis = (await dono.get(`/analyses/${created.body.id}`).expect(200)).body;
++      expect(analysis.nextSteps).toBeNull();
++    });
++  });
+ });

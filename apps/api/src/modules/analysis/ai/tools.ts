@@ -131,8 +131,9 @@ const projectHistoryTool: ReviewTool = {
     name: "project_history",
     description:
       "Resume as últimas 10 revisões deste projeto: achados por categoria, regras do linter que mais se repetem " +
-      "e os achados de IA das últimas 3 revisões (severidade, categoria, linha e descrição). " +
-      "Use para saber se um problema já apareceu antes, antes de marcar um achado como recorrente. " +
+      "e, das últimas 3 revisões, os achados de IA (severidade, categoria, linha e descrição) e os títulos dos " +
+      "próximos passos sugeridos. Use para saber se um problema já apareceu antes, antes de marcar um achado como " +
+      "recorrente, e para não repetir próximos passos. " +
       "Não traz o código das revisões anteriores.",
     strict: true,
     input_schema: {

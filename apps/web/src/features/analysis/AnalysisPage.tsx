@@ -68,6 +68,7 @@ function loadDraft(projectId: string): DraftState {
         : [...ANALYSIS_CATEGORIES],
     filePath: saved?.filePath ?? "",
     shortenings: saved?.shortenings ?? true,
+    nextSteps: saved?.nextSteps ?? true,
   };
 }
 
@@ -95,6 +96,7 @@ export function AnalysisPage() {
         depth: draft.depth as Depth,
         categories: draft.categories as AnalysisCategory[],
         shortenings: draft.shortenings ?? true,
+        nextSteps: draft.nextSteps ?? true,
       }),
     onSuccess: (analysis) => {
       queryClient.setQueryData(queryKeys.analysis(analysis.id), analysis);
@@ -144,6 +146,8 @@ export function AnalysisPage() {
           onCategoriesChange={(value) => patchDraft({ categories: value })}
           shortenings={draft.shortenings ?? true}
           onShorteningsChange={(value) => patchDraft({ shortenings: value })}
+          nextSteps={draft.nextSteps ?? true}
+          onNextStepsChange={(value) => patchDraft({ nextSteps: value })}
           onAnalyze={() => createMutation.mutate()}
           isAnalyzing={createMutation.isPending}
           codeLength={codeLength}

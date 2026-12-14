@@ -32,8 +32,8 @@ const reply = (content: unknown[], stop_reason = "end_turn") => ({
   content,
 });
 const toolUse = (id: string, name: string, input: unknown) => ({ type: "tool_use", id, name, input });
-const finalJson = (findings: unknown[], shortenings: unknown[] = []) =>
-  reply([{ type: "text", text: JSON.stringify({ findings, shortenings }) }]);
+const finalJson = (findings: unknown[], shortenings: unknown[] = [], nextSteps: unknown[] = []) =>
+  reply([{ type: "text", text: JSON.stringify({ findings, shortenings, nextSteps }) }]);
 const finding = (line: number, snippet: string, extra: Record<string, unknown> = {}) => ({
   category: "bugs",
   severity: "MEDIA",
@@ -116,6 +116,12 @@ describe("runReviewLoop", () => {
     const shortening = { title: "t", explanation: "e", before: "x", after: "y" };
     replies.push(finalJson([], [shortening]));
     expect((await runReviewLoop(input())).shortenings).toEqual([shortening]);
+  });
+
+  it("devolve os próximos passos como vieram (a validação é de quem chama)", async () => {
+    const step = { kind: "melhoria", title: "t", rationale: "r", effort: "pequeno" };
+    replies.push(finalJson([], [], [step]));
+    expect((await runReviewLoop(input())).nextSteps).toEqual([step]);
   });
 
   it("recusa vira AiRefusalError e corte por tokens vira AiTruncatedError", async () => {

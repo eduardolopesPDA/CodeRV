@@ -76,6 +76,7 @@ const createAnalysisSchema = z.object({
   depth: z.enum(["RAPIDA", "PADRAO", "DETALHADA"]),
   categories: z.array(categorySchema).min(1),
   shortenings: z.boolean().default(true),
+  nextSteps: z.boolean().default(true),
 });
 
 projectAnalysesRouter.get("/", async (req: AuthenticatedRequest, res) => {
