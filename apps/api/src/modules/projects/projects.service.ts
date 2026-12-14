@@ -49,9 +49,13 @@ export async function listProjectFiles(projectId: string) {
 }
 
 // Cria o arquivo ou substitui o conteúdo de um caminho já existente. Os limites contam o
-// projeto como ficaria depois da troca.
+// projeto como ficaria depois da troca. Devolve null se o projeto sumiu no meio do caminho.
 export async function saveProjectFile(projectId: string, input: { path: string; content: string }) {
   return prisma.$transaction(async (tx) => {
+    // Trava a linha do projeto até o fim da transação: sem isso, gravações simultâneas liam a
+    // mesma contagem antes de qualquer uma inserir, e juntas passavam do limite de arquivos.
+    const locked = await tx.$queryRaw<unknown[]>`SELECT id FROM "Project" WHERE id = ${projectId} FOR UPDATE`;
+    if (locked.length === 0) return null;
     const others = await tx.projectFile.findMany({
       where: { projectId, path: { not: input.path } },
       select: { content: true },

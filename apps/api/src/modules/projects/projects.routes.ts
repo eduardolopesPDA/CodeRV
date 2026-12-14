@@ -80,7 +80,9 @@ projectsRouter.put("/:id/files", ownedProject, async (req: ProjectRequest, res) 
   if (!input) return;
 
   try {
-    res.json(await saveProjectFile(req.project!.id, input));
+    const file = await saveProjectFile(req.project!.id, input);
+    if (!file) return res.status(404).json({ error: "NOT_FOUND" });
+    res.json(file);
   } catch (err) {
     if (err instanceof ProjectFilesLimitError) {
       return res.status(400).json({ error: "PROJECT_FILES_LIMIT" });

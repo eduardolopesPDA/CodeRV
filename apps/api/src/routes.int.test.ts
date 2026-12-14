@@ -165,6 +165,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
       const sixth = await dono.put(`/projects/${id}/files`).send({ path: "p6.txt", content: "ok" }).expect(400);
       expect(sixth.body.error).toBe("PROJECT_FILES_LIMIT");
     });
+
+    it("gravações simultâneas não furam o limite de arquivos", async () => {
+      const id = (await dono.post("/projects").send({ name: "Corrida" }).expect(201)).body.id;
+      const responses = await Promise.all(
+        Array.from({ length: 10 }, (_, n) =>
+          dono.put(`/projects/${id}/files`).send({ path: `c${n}.txt`, content: "ok" })
+        )
+      );
+      expect(responses.map((r) => r.status).sort()).toEqual([...Array(5).fill(200), ...Array(5).fill(400)]);
+      const files = (await dono.get(`/projects/${id}/files`).expect(200)).body;
+      expect(files).toHaveLength(5);
+    });
   });
 
   describe("Express 5 e limites de uso", () => {
