@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { z } from "zod";
+import { parseBody } from "../../infra/validation";
 import { EmailInUseError, getUserById, registerUser, validateCredentials } from "./auth.service";
 import { AuthenticatedRequest, requireAuth } from "./auth.middleware";
 import { clearAuthCookie, setAuthCookie } from "./cookies";
@@ -41,12 +42,10 @@ const registerSchema = z.object({
 });
 
 authRouter.post("/register", registerRateLimiter, async (req, res) => {
-  const parsed = registerSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: z.flattenError(parsed.error) });
-  }
+  const input = parseBody(registerSchema, req.body, res);
+  if (!input) return;
 
-  const { email, name, password } = parsed.data;
+  const { email, name, password } = input;
 
   try {
     const user = await registerUser(email, name, password);
@@ -66,12 +65,10 @@ const loginSchema = z.object({
 });
 
 authRouter.post("/login", loginRateLimiter, async (req, res) => {
-  const parsed = loginSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: z.flattenError(parsed.error) });
-  }
+  const input = parseBody(loginSchema, req.body, res);
+  if (!input) return;
 
-  const { email, password } = parsed.data;
+  const { email, password } = input;
   const user = await validateCredentials(email, password);
   if (!user) {
     return res.status(401).json({ error: "INVALID_CREDENTIALS" });

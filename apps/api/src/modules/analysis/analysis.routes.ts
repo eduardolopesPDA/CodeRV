@@ -4,7 +4,8 @@ import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { Depth } from "@prisma/client";
 import { z } from "zod";
 import { AuthenticatedRequest, requireAuth } from "../auth/auth.middleware";
-import { getUserProject } from "../projects/projects.service";
+import { parseBody } from "../../infra/validation";
+import { ProjectRequest, requireOwnedProject } from "../projects/project-access";
 import { AiRefusalError, AiTruncatedError } from "./ai/llm-client";
 import { ANALYSIS_CATEGORIES } from "./categories";
 import { AI_CALLS_PER_WINDOW, AI_WINDOW_MINUTES, MAX_CODE_LENGTH } from "./limits";
@@ -80,30 +81,25 @@ const createAnalysisSchema = z.object({
   nextSteps: z.boolean().default(true),
 });
 
-projectAnalysesRouter.get("/", async (req: AuthenticatedRequest, res) => {
-  const project = await getUserProject(req.params.projectId, req.userId!);
-  if (!project) return res.status(404).json({ error: "NOT_FOUND" });
+const ownedProject = requireOwnedProject("projectId");
 
-  res.json(await listProjectAnalyses(project.id));
+projectAnalysesRouter.get("/", ownedProject, async (req: ProjectRequest, res) => {
+  res.json(await listProjectAnalyses(req.project!.id));
 });
 
 // Dono e corpo são conferidos antes dos limitadores: requisição inválida ou para projeto alheio
 // não conta na cota. Antes, contava, e 4 contas novas com 15 requisições inválidas cada
 // esgotavam o teto global (60/h) e deixavam todos os usuários sem IA, sem gastar nada.
-async function validateCreateAnalysis(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  const project = await getUserProject(req.params.projectId, req.userId!);
-  if (!project) return res.status(404).json({ error: "NOT_FOUND" });
-
-  const parsed = createAnalysisSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: z.flattenError(parsed.error) });
-  }
-  res.locals.analysisInput = parsed.data;
+function validateCreateAnalysis(req: ProjectRequest, res: Response, next: NextFunction) {
+  const input = parseBody(createAnalysisSchema, req.body, res);
+  if (!input) return;
+  res.locals.analysisInput = input;
   next();
 }
 
 projectAnalysesRouter.post(
   "/",
+  ownedProject,
   validateCreateAnalysis,
   aiCallRateLimiter,
   globalAiRateLimiter,
