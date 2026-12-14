@@ -46,6 +46,12 @@ export async function reviewCode(
     }
   }
 
+  // Só as categorias que o usuário marcou: antes, quem pedia só "Segurança" recebia também os
+  // achados de estilo do linter. A IA já recebe a lista de categorias no prompt; o filtro dos
+  // achados dela é só uma garantia.
+  const requested = new Set(input.categories);
+  staticFindings = staticFindings.filter((finding) => requested.has(finding.category));
+
   const ai = await runAiAnalysis({ ...input, staticFindings });
 
   const staticFindingsData = staticFindings.map((finding) => ({
@@ -57,7 +63,10 @@ export async function reviewCode(
     metadata: { ruleId: finding.ruleId },
   }));
 
-  const aiFindingsData = filterDuplicateAiFindings(ai.findings, staticFindings).map((finding) => ({
+  const aiFindingsData = filterDuplicateAiFindings(
+    ai.findings.filter((finding) => requested.has(finding.category)),
+    staticFindings
+  ).map((finding) => ({
     category: finding.category,
     severity: finding.severity,
     line: finding.line,
