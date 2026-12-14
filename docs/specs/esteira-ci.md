@@ -1,6 +1,8 @@
 # Esteira de CI do CodeRV
 
-> Status: **proposta** (2026-12-13). Pausa as etapas da `coderv-com-claude.md` (passo 8 em diante) até a esteira estar de pé.
+> Status: **implementada** (2026-12-13, branch `ci/esteira`). Pausa as etapas da `coderv-com-claude.md` (passo 8 em diante) até a esteira estar de pé.
+>
+> Diferenças em relação ao plano: o Vitest ficou na versão 3 (a 5 traz o Vite 8, que quebra o `@vitejs/plugin-react` do front); o npm 11 exigiu aprovar os scripts de instalação (`allowScripts`); e a auditoria acusava 2 críticas e 5 altas, resolvidas no mesmo branch com `bcrypt` 6, override do `dompurify` 3.5, Zod 4 e React Router 7.
 
 ## 1. Por quê
 
