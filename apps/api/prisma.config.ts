@@ -11,8 +11,9 @@ export default defineConfig({
   },
   datasource: {
     // process.env em vez de env(): o env() lança erro sem a variável, e o prisma generate não
-    // precisa de banco.
-    url: process.env.DATABASE_URL ?? "",
+    // precisa de banco. Na Vercel com Neon, DATABASE_URL passa pelo pooler (PgBouncer), que não
+    // serve para migrações; a CLI usa a conexão direta, DATABASE_URL_UNPOOLED.
+    url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL ?? "",
     // Só usado pela checagem de deriva do CI (migrate diff a partir das migrações).
     shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL,
   },
