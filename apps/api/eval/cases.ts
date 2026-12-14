@@ -19,6 +19,10 @@ export interface CaseSpec {
   // Iscas: código correto que parece suspeito. Achado da IA com severidade MEDIA/ALTA
   // numa linha de isca conta como falso positivo.
   traps: { why: string; contains: string }[];
+  // Encurtações esperadas. Ausente: não medido. Lista vazia: código enxuto, não deveria
+  // receber sugestão (enxuto_ok). Com itens: cada `contains` deveria cair dentro de uma
+  // encurtação aceita (encurta_ok).
+  shortenable?: { what: string; contains: string }[];
 }
 
 export const CASES: CaseSpec[] = [
@@ -65,6 +69,7 @@ export const CASES: CaseSpec[] = [
     language: "javascript",
     about: "Código limpo: debounce correto. Não deveria haver achados relevantes.",
     issues: [],
+    shortenable: [],
     traps: [{ why: "função normal (não arrow) preserva o `this` do chamador de propósito", contains: "fn.apply(this, args);" }],
   },
   {
@@ -159,6 +164,7 @@ export const CASES: CaseSpec[] = [
     language: "typescript",
     about: "Código limpo: paginação com validação. Não deveria haver achados relevantes.",
     issues: [],
+    shortenable: [],
     traps: [{ why: "páginas começam em 1, então o -1 está correto", contains: "const inicio = (atual - 1) * porPagina;" }],
   },
   {
@@ -246,6 +252,7 @@ export const CASES: CaseSpec[] = [
     language: "python",
     about: "Código limpo: dataclasses com Decimal. Não deveria haver achados relevantes.",
     issues: [],
+    shortenable: [],
     traps: [
       { why: "default_factory evita lista compartilhada", contains: "field(default_factory=list)" },
       { why: "start Decimal('0') evita misturar int e Decimal", contains: `Decimal("0"))` },
@@ -267,6 +274,7 @@ export const CASES: CaseSpec[] = [
     language: "javascript",
     about: "Código limpo: soma em centavos inteiros e formatação só para exibir.",
     issues: [],
+    shortenable: [],
     traps: [
       { why: "`?? 0` só troca undefined/null; total 0 continua 0", contains: "(totais.get(clienteId) ?? 0) + valorCentavos" },
       { why: "dividir por 100 é só para exibir; o cálculo ficou em inteiros", contains: "formatoReal.format(centavos / 100)" },
@@ -278,6 +286,7 @@ export const CASES: CaseSpec[] = [
     language: "typescript",
     about: "Código limpo: cache LRU sobre a ordem de inserção do Map.",
     issues: [],
+    shortenable: [],
     traps: [
       { why: "o `as V` é seguro: o has() logo acima garante a chave (e preserva valores undefined)", contains: "const valor = this.itens.get(chave) as V;" },
       { why: "Map itera na ordem de inserção; com size > capacidade >= 1 há sempre uma chave", contains: "const maisAntiga = this.itens.keys().next().value as K;" },
@@ -289,6 +298,7 @@ export const CASES: CaseSpec[] = [
     language: "python",
     about: "Código limpo: slug com remoção de acentos e corte no tamanho.",
     issues: [],
+    shortenable: [],
     traps: [
       { why: "depois da transliteração e do NFKD, descartar o que não é ASCII só tira acentos e outras escritas (documentado)", contains: '.encode("ascii", "ignore")' },
       { why: "o rstrip depois do corte evita hífen no fim", contains: 'return slug[:max_len].rstrip("-")' },
@@ -300,6 +310,7 @@ export const CASES: CaseSpec[] = [
     language: "typescript",
     about: "Código limpo: leitura de flag de configuração com valores aceitos explícitos.",
     issues: [],
+    shortenable: [],
     traps: [
       { why: "string vazia usar o padrão é intencional e está documentado", contains: "if (!valor) return padrao;" },
       { why: "a mensagem não inclui o valor lido, só o nome da flag", contains: "throw new Error(`Valor inválido para a flag ${nome}`);" },
@@ -311,9 +322,51 @@ export const CASES: CaseSpec[] = [
     language: "python",
     about: "Código limpo: retentativas com espera exponencial só para erros transitórios.",
     issues: [],
+    shortenable: [],
     traps: [
       { why: "captura só a tupla de erros transitórios, não Exception", contains: "except erros:" },
       { why: "na última tentativa relança o erro original com o traceback", contains: "if tentativa == tentativas:" },
+    ],
+  },
+  // Casos prolixos (passo 7, encurtações): código correto e sem bug, com trechos que
+  // ficam menores sem mudar o comportamento.
+  {
+    id: "js-26-verboso",
+    file: "js-26-verboso.js",
+    language: "javascript",
+    about: "Código prolixo sem bug: laço com push, acumulador manual e if/else em cadeia.",
+    issues: [],
+    traps: [],
+    shortenable: [
+      { what: "laço com push vira filter + map", contains: "const nomes = [];" },
+      { what: "acumulador vira reduce", contains: "let total = 0;" },
+      { what: "if/else em cadeia vira tabela", contains: 'if (status === "pago") {' },
+    ],
+  },
+  {
+    id: "ts-27-verboso",
+    file: "ts-27-verboso.ts",
+    language: "typescript",
+    about: "Código prolixo sem bug: flag manual, filter com if e forEach com push.",
+    issues: [],
+    traps: [],
+    shortenable: [
+      { what: "flag manual vira some", contains: "let encontrou = false;" },
+      { what: "forEach com push vira map", contains: "const titulos: string[] = [];" },
+      { what: "variável reatribuída vira expressão", contains: "let texto = tarefa.titulo;" },
+    ],
+  },
+  {
+    id: "py-28-verboso",
+    file: "py-28-verboso.py",
+    language: "python",
+    about: "Código prolixo sem bug: laço com append, contador manual e if que devolve booleano.",
+    issues: [],
+    traps: [],
+    shortenable: [
+      { what: "laço com append vira list comprehension", contains: "    resultado = []" },
+      { what: "contador manual vira Counter ou get", contains: "    contagem = {}" },
+      { what: "if devolvendo True/False vira a própria comparação", contains: "    if valor > 0:" },
     ],
   },
 ];
@@ -322,6 +375,7 @@ export interface ResolvedCase extends CaseSpec {
   code: string;
   issueLines: { what: string; lines: number[]; categories: Category[] }[];
   trapLines: { why: string; line: number }[];
+  shortenableLines?: { what: string; line: number }[];
 }
 
 function lineOf(lines: string[], marker: string, caseId: string): number {
@@ -345,6 +399,7 @@ export function loadCases(dir = path.join(__dirname, "cases")): ResolvedCase[] {
         lines: issue.contains.map((marker) => lineOf(lines, marker, spec.id)),
       })),
       trapLines: spec.traps.map((trap) => ({ why: trap.why, line: lineOf(lines, trap.contains, spec.id) })),
+      shortenableLines: spec.shortenable?.map((spot) => ({ what: spot.what, line: lineOf(lines, spot.contains, spec.id) })),
     };
   });
 }

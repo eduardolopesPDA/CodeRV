@@ -193,6 +193,8 @@ async function runCase(input, ctx) {
     return {
       output: JSON.stringify(review.findings),
       findings: review.findings,
+      shortenings: review.ai.shortenings,
+      dropped_shortenings: review.ai.droppedShortenings,
       model: review.ai.model,
       usage: review.ai.usage,
       stop_reason: 'end_turn',
@@ -202,6 +204,7 @@ async function runCase(input, ctx) {
       dropped: review.ai.dropped,
       transcript: transcriptFor(input, staticFindings, [
         ...turnsFromMessages(review.ai.messages),
+        { role: 'assistant', content: `Encurtações aceitas (${review.ai.shortenings.length}; descartadas pela validação: ${review.ai.droppedShortenings}):\n${JSON.stringify(review.ai.shortenings, null, 2)}` },
         { role: 'assistant', content: `Achados aceitos (depois da ancoragem e da deduplicação):\n${JSON.stringify(ai, null, 2)}` },
       ]),
     };
@@ -223,7 +226,7 @@ async function runCase(input, ctx) {
 /** Notas programáticas (eval/grade.ts); não há IA juíza nem referência pareada. */
 async function gradeCase(input, run) {
   if (run.refused) return { grade: { recusa: 1 } };
-  return { grade: { ...gradeFindings(input, run.findings), recusa: 0 } };
+  return { grade: { ...gradeFindings(input, run.findings, run.shortenings ?? []), recusa: 0 } };
 }
 
 function perfFrom(run) {
@@ -236,6 +239,8 @@ function perfFrom(run) {
     rounds: run.rounds,
     dropped: run.dropped,
     ai_findings: run.findings.filter((f) => f.source === 'AI').length,
+    shortenings: run.shortenings?.length ?? 0,
+    dropped_shortenings: run.dropped_shortenings ?? 0,
   };
 }
 

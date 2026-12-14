@@ -9,6 +9,11 @@ export interface GradedFinding {
   line: number | null;
 }
 
+export interface GradedShortening {
+  lineStart: number;
+  lineEnd: number;
+}
+
 // Distância máxima (em linhas) para considerar que um achado da IA "mira" um
 // problema plantado, para fins de acerto de linha.
 const NEAR_LINES = 3;
@@ -24,8 +29,16 @@ const NEAR_LINES = 3;
  *   (até 3 linhas de distância), quantos estão na linha exata.
  * - limpo_ok: em casos sem problema plantado, 1 se a IA não fez nenhum achado
  *   MEDIA/ALTA.
+ * - enxuto_ok: em casos marcados como enxutos (shortenable: []), 1 se nenhuma
+ *   encurtação passou na validação.
+ * - encurta_ok: em casos prolixos, fração dos trechos esperados que caem dentro
+ *   de alguma encurtação aceita.
  */
-export function gradeFindings(testCase: ResolvedCase, findings: GradedFinding[]): Record<string, number> {
+export function gradeFindings(
+  testCase: ResolvedCase,
+  findings: GradedFinding[],
+  shortenings: GradedShortening[] = []
+): Record<string, number> {
   const ai = findings.filter((f) => f.source === "AI");
   const relevantAi = ai.filter((f) => f.severity !== "BAIXA");
   const grade: Record<string, number> = {};
@@ -60,6 +73,15 @@ export function gradeFindings(testCase: ResolvedCase, findings: GradedFinding[])
 
   if (testCase.issueLines.length === 0) {
     grade.limpo_ok = relevantAi.length === 0 ? 1 : 0;
+  }
+
+  const spots = testCase.shortenableLines;
+  if (spots && spots.length === 0) {
+    grade.enxuto_ok = shortenings.length === 0 ? 1 : 0;
+  }
+  if (spots && spots.length > 0) {
+    const covered = spots.filter((spot) => shortenings.some((s) => s.lineStart <= spot.line && spot.line <= s.lineEnd));
+    grade.encurta_ok = covered.length / spots.length;
   }
 
   return grade;

@@ -2,7 +2,7 @@
 
 > Gerado por `eval/render-cases.ts` a partir de `eval/cases.ts`. Não edite à mão.
 
-**25 casos** (8 javascript, 9 typescript, 8 python), **22 problemas plantados**, **31 iscas**, 8 casos sem problema nenhum.
+**28 casos** (9 javascript, 10 typescript, 9 python), **22 problemas plantados**, **31 iscas**, 11 casos sem problema nenhum.
 
 Na listagem de código: `>>` marca linha de problema plantado, `~~` marca isca (código certo que parece errado).
 
@@ -33,6 +33,9 @@ Na listagem de código: `>>` marca linha de problema plantado, `~~` marca isca (
 | [py-23-slug](#py-23-slug) | python | Código limpo: slug com remoção de acentos e corte no tamanho. | 0 | 2 |
 | [ts-24-flags](#ts-24-flags) | typescript | Código limpo: leitura de flag de configuração com valores aceitos explícitos. | 0 | 2 |
 | [py-25-retentativas](#py-25-retentativas) | python | Código limpo: retentativas com espera exponencial só para erros transitórios. | 0 | 2 |
+| [js-26-verboso](#js-26-verboso) | javascript | Código prolixo sem bug: laço com push, acumulador manual e if/else em cadeia. | 0 | 0 |
+| [ts-27-verboso](#ts-27-verboso) | typescript | Código prolixo sem bug: flag manual, filter com if e forEach com push. | 0 | 0 |
+| [py-28-verboso](#py-28-verboso) | python | Código prolixo sem bug: laço com append, contador manual e if que devolve booleano. | 0 | 0 |
 
 ## js-01-pedidos
 
@@ -806,4 +809,123 @@ Iscas:
    23|             time.sleep(espera)
    24|             espera *= 2
    25|     raise AssertionError("inalcançável: o laço sempre retorna ou relança")
+````
+
+## js-26-verboso
+
+**Código prolixo sem bug: laço com push, acumulador manual e if/else em cadeia.**
+
+Problemas plantados: nenhum (caso limpo).
+
+````javascript
+    1| function nomesAtivos(usuarios) {
+    2|   const nomes = [];
+    3|   for (let i = 0; i < usuarios.length; i++) {
+    4|     if (usuarios[i].ativo === true) {
+    5|       nomes.push(usuarios[i].nome);
+    6|     }
+    7|   }
+    8|   return nomes;
+    9| }
+   10| 
+   11| function pesoTotal(itens) {
+   12|   let total = 0;
+   13|   for (const item of itens) {
+   14|     total = total + item.peso * item.quantidade;
+   15|   }
+   16|   return total;
+   17| }
+   18| 
+   19| function rotuloDoStatus(status) {
+   20|   if (status === "pago") {
+   21|     return "Pago";
+   22|   } else if (status === "pendente") {
+   23|     return "Pendente";
+   24|   } else if (status === "cancelado") {
+   25|     return "Cancelado";
+   26|   } else {
+   27|     return "Desconhecido";
+   28|   }
+   29| }
+   30| 
+   31| module.exports = { nomesAtivos, pesoTotal, rotuloDoStatus };
+````
+
+## ts-27-verboso
+
+**Código prolixo sem bug: flag manual, filter com if e forEach com push.**
+
+Problemas plantados: nenhum (caso limpo).
+
+````typescript
+    1| interface Tarefa {
+    2|   titulo: string;
+    3|   concluida: boolean;
+    4|   prioridade: number;
+    5| }
+    6| 
+    7| export function existeUrgente(tarefas: Tarefa[]): boolean {
+    8|   let encontrou = false;
+    9|   for (const tarefa of tarefas) {
+   10|     if (tarefa.prioridade >= 3) {
+   11|       encontrou = true;
+   12|     }
+   13|   }
+   14|   return encontrou;
+   15| }
+   16| 
+   17| export function titulosPendentes(tarefas: Tarefa[]): string[] {
+   18|   const pendentes = tarefas.filter((tarefa) => {
+   19|     if (tarefa.concluida) {
+   20|       return false;
+   21|     }
+   22|     return true;
+   23|   });
+   24|   const titulos: string[] = [];
+   25|   pendentes.forEach((tarefa) => {
+   26|     titulos.push(tarefa.titulo);
+   27|   });
+   28|   return titulos;
+   29| }
+   30| 
+   31| export function descricao(tarefa: Tarefa): string {
+   32|   let texto = tarefa.titulo;
+   33|   if (tarefa.concluida === true) {
+   34|     texto = texto + " (feita)";
+   35|   }
+   36|   return texto;
+   37| }
+````
+
+## py-28-verboso
+
+**Código prolixo sem bug: laço com append, contador manual e if que devolve booleano.**
+
+Problemas plantados: nenhum (caso limpo).
+
+````python
+    1| def pares(numeros: list[int]) -> list[int]:
+    2|     resultado = []
+    3|     for numero in numeros:
+    4|         if numero % 2 == 0:
+    5|             resultado.append(numero)
+    6|     return resultado
+    7| 
+    8| 
+    9| def contar_por_tamanho(palavras: list[str]) -> dict[int, int]:
+   10|     contagem = {}
+   11|     for palavra in palavras:
+   12|         tamanho = len(palavra)
+   13|         if tamanho in contagem:
+   14|             contagem[tamanho] = contagem[tamanho] + 1
+   15|         else:
+   16|             contagem[tamanho] = 1
+   17|     return contagem
+   18| 
+   19| 
+   20| def positivo(valor: float) -> bool:
+   21|     if valor > 0:
+   22|         return True
+   23|     else:
+   24|         return False
 ````

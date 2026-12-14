@@ -27,6 +27,18 @@
       "scale": 1
     },
     {
+      "id": "enxuto_ok",
+      "label": "Enxuto ok",
+      "kind": "float",
+      "scale": 1
+    },
+    {
+      "id": "encurta_ok",
+      "label": "Encurta ok",
+      "kind": "float",
+      "scale": 1
+    },
+    {
       "id": "recusa",
       "label": "Recusa",
       "kind": "float",
@@ -59,6 +71,14 @@
     {
       "id": "rounds",
       "label": "Rodadas"
+    },
+    {
+      "id": "shortenings",
+      "label": "Encurtações"
+    },
+    {
+      "id": "dropped_shortenings",
+      "label": "Encurtações descartadas"
     }
   ],
   "harness_paths": [

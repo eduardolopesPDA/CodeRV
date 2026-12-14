@@ -17,6 +17,8 @@ const METRICS: { id: string; better: "higher" | "lower" }[] = [
   { id: "recall", better: "higher" },
   { id: "linha_exata", better: "higher" },
   { id: "limpo_ok", better: "higher" },
+  { id: "enxuto_ok", better: "higher" },
+  { id: "encurta_ok", better: "higher" },
   { id: "recusa", better: "lower" },
 ];
 
@@ -102,7 +104,7 @@ function compare(baseName: string, variantName: string): boolean {
   }
 
   console.log("Casos que mudaram (média das repetições):");
-  for (const id of ["iscas_ok", "recall", "limpo_ok"]) {
+  for (const id of ["iscas_ok", "recall", "limpo_ok", "enxuto_ok", "encurta_ok"]) {
     const a = perCase(base, id);
     const b = perCase(variant, id);
     for (const key of [...a.keys()].filter((k) => b.has(k)).sort()) {

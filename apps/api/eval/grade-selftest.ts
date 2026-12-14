@@ -44,5 +44,21 @@ const offGrade = gradeFindings(first, offByOne);
 check(`${first.id}: linha vizinha → não conta no recall`, offGrade.recall === 0 || first.issueLines[0].lines.includes(issue.lines[0] + 1));
 check(`${first.id}: linha vizinha → linha_exata < 1`, (offGrade.linha_exata ?? 0) < 1 || issue.lines.includes(issue.lines[0] + 1));
 
+// Encurtações: enxuto_ok nos casos enxutos, encurta_ok nos prolixos.
+for (const c of cases) {
+  const spots = c.shortenableLines;
+  if (!spots) continue;
+  if (spots.length === 0) {
+    check(`${c.id}: enxuto sem encurtação → enxuto_ok 1`, gradeFindings(c, [], []).enxuto_ok === 1);
+    check(`${c.id}: enxuto com encurtação → enxuto_ok 0`, gradeFindings(c, [], [{ lineStart: 1, lineEnd: 1 }]).enxuto_ok === 0);
+  } else {
+    const all = spots.map((spot) => ({ lineStart: spot.line, lineEnd: spot.line + 2 }));
+    check(`${c.id}: cobre todos os trechos → encurta_ok 1`, gradeFindings(c, [], all).encurta_ok === 1);
+    check(`${c.id}: nenhuma encurtação → encurta_ok 0`, gradeFindings(c, [], []).encurta_ok === 0);
+    const beside = [{ lineStart: spots[0].line + 1, lineEnd: spots[0].line + 1 }];
+    check(`${c.id}: encurtação ao lado do trecho não cobre`, (gradeFindings(c, [], beside).encurta_ok ?? 0) < 1);
+  }
+}
+
 console.log(failures === 0 ? "\nTodas as checagens passaram." : `\n${failures} checagem(ns) falharam.`);
 process.exit(failures === 0 ? 0 : 1);
