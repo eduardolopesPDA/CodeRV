@@ -124,6 +124,7 @@ function FilesSection({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pathInputRef = useRef<HTMLInputElement>(null);
   const [path, setPath] = useState("");
   const [content, setContent] = useState("");
 
@@ -225,6 +226,9 @@ function FilesSection({ projectId }: { projectId: string }) {
                 onClick={() => {
                   setPath(file.path);
                   setContent(file.content);
+                  // O formulário fica lá embaixo: sem isso, teclado e leitor de tela não viam a mudança.
+                  pathInputRef.current?.focus();
+                  pathInputRef.current?.scrollIntoView({ block: "center" });
                 }}
               >
                 <Pencil className="h-3.5 w-3.5" />
@@ -255,6 +259,7 @@ function FilesSection({ projectId }: { projectId: string }) {
           <Field label="Nome do arquivo" className="min-w-[12rem] flex-1">
             {({ id, describedBy }) => (
               <Input
+                ref={pathInputRef}
                 id={id}
                 aria-describedby={describedBy}
                 value={path}
