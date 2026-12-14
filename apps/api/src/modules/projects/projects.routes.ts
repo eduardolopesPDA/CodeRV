@@ -38,7 +38,7 @@ const projectInputSchema = z.object({
 projectsRouter.post("/", async (req: AuthenticatedRequest, res) => {
   const parsed = projectInputSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
+    return res.status(400).json({ error: z.flattenError(parsed.error) });
   }
 
   const project = await createProject(req.userId!, parsed.data);
@@ -64,7 +64,7 @@ projectsRouter.patch("/:id", async (req: AuthenticatedRequest, res) => {
 
   const parsed = projectUpdateSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
+    return res.status(400).json({ error: z.flattenError(parsed.error) });
   }
 
   const updated = await updateProject(req.params.id, parsed.data);
@@ -99,7 +99,7 @@ projectsRouter.put("/:id/files", async (req: AuthenticatedRequest, res) => {
 
   const parsed = projectFileSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
+    return res.status(400).json({ error: z.flattenError(parsed.error) });
   }
 
   try {

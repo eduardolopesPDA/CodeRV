@@ -89,7 +89,7 @@ projectAnalysesRouter.post("/", aiCallRateLimiter, globalAiRateLimiter, async (r
 
   const parsed = createAnalysisSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
+    return res.status(400).json({ error: z.flattenError(parsed.error) });
   }
 
   try {

@@ -52,6 +52,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
     analysisId = (await dono.post(`/projects/${projectId}/analyses`).send(analysisBody).expect(201)).body.id;
   });
 
+  it("cadastro com e-mail inválido devolve o erro no campo", async () => {
+    const response = await request(app)
+      .post("/auth/register")
+      .send({ name: "x", email: "nao-e-email", password: "senha-de-teste-123" })
+      .expect(400);
+    expect(response.body.error.fieldErrors.email).toHaveLength(1);
+  });
+
   it("sem login, as rotas de projeto respondem 401", async () => {
     await request(app).get("/projects").expect(401);
   });
@@ -87,11 +95,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
   });
 
   describe("limites do contexto e dos arquivos-chave", () => {
-    it("contexto acima de 4.000 caracteres é recusado", async () => {
-      await dono
+    it("contexto acima de 4.000 caracteres é recusado, no formato de erro que o front lê", async () => {
+      const response = await dono
         .patch(`/projects/${projectId}`)
         .send({ context: "x".repeat(4001) })
         .expect(400);
+      // apps/web/src/lib/api/client.ts lê error.fieldErrors[campo][0].
+      expect(response.body.error.fieldErrors.context).toEqual(["O contexto pode ter até 4.000 caracteres."]);
       await dono
         .patch(`/projects/${projectId}`)
         .send({ context: "x".repeat(4000) })

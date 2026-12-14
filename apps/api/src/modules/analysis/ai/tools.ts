@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { z } from "zod/v4";
+import { z } from "zod";
 import { summarizeProjectHistory } from "../project-history";
 import { checkPackage } from "./osv";
 import { CheckedLanguage, typeCheck } from "./type-check";
