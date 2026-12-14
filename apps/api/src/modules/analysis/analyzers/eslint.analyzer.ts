@@ -26,11 +26,19 @@ export class EslintAnalyzer implements Analyzer {
   private linter = new Linter({ configType: "eslintrc" });
 
   async analyze(code: string): Promise<StaticFinding[]> {
-    const messages = this.linter.verify(code, {
-      parserOptions: { ecmaVersion: 2022, sourceType: "module", ecmaFeatures: { jsx: true } },
-      env: { es2021: true, node: true, browser: true },
-      rules: RULES,
-    });
+    const messages = this.linter.verify(
+      code,
+      {
+        parserOptions: { ecmaVersion: 2022, sourceType: "module", ecmaFeatures: { jsx: true } },
+        env: { es2021: true, node: true, browser: true },
+        rules: RULES,
+      },
+      // O código é do usuário: comentários /* eslint ... */ não podem mudar a configuração.
+      // Com eles, uma regra como id-match recebe uma regex do usuário e uma regex catastrófica
+      // ("^(a+)+b$") trava o event loop da API inteira (ReDoS). Também ignora eslint-disable,
+      // que esconderia achados.
+      { allowInlineConfig: false }
+    );
 
     return messages
       .filter((message) => message.ruleId !== null)

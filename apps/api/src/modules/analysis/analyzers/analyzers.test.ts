@@ -10,6 +10,19 @@ describe("EslintAnalyzer", () => {
     const findings = await new EslintAnalyzer().analyze("const a = 1;\nconsole.log(b);\n");
     expect(findings).toContainEqual(expect.objectContaining({ ruleId: "no-undef", line: 2, severity: "ALTA" }));
   });
+
+  it("ignora configuração dentro do código (regex do usuário travaria a API)", async () => {
+    // Sem a correção, 27 letras já levam alguns segundos (30 passam de 2 minutos).
+    const code = `/* eslint id-match: ["error", "^(a+)+b$"] */\nconst ${"a".repeat(27)}c = 1;\n`;
+    const started = Date.now();
+    await new EslintAnalyzer().analyze(code);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it("ignora eslint-disable no código do usuário", async () => {
+    const findings = await new EslintAnalyzer().analyze("/* eslint-disable */\nconsole.log(b);\n");
+    expect(findings).toContainEqual(expect.objectContaining({ ruleId: "no-undef", line: 2 }));
+  });
 });
 
 describe("RuffAnalyzer", () => {
