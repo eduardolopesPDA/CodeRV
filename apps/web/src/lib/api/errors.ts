@@ -59,12 +59,3 @@ export function getFieldError(
   }
   return undefined;
 }
-
-export function isAiError(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    ["AI_TIMEOUT", "AI_PROVIDER_RATE_LIMITED", "AI_NOT_CONFIGURED"].includes(
-      error.code ?? "",
-    )
-  );
-}

@@ -1,5 +1,4 @@
 import { QueryClient } from "@tanstack/react-query";
-import { getApiErrorMessage } from "@/lib/api/errors";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,7 +22,3 @@ export const queryClient = new QueryClient({
     },
   },
 });
-
-export function toastErrorFor(error: unknown): string {
-  return getApiErrorMessage(error);
-}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "./client";
-import { getApiErrorMessage, getFieldError, isAiError } from "./errors";
+import { getApiErrorMessage, getFieldError } from "./errors";
 
 describe("getApiErrorMessage", () => {
   it("traduz códigos conhecidos da API", () => {
@@ -46,12 +46,5 @@ describe("getApiErrorMessage", () => {
 
   it("erro desconhecido usa o fallback informado", () => {
     expect(getApiErrorMessage(new Error("?"), "Falhou.")).toBe("Falhou.");
-  });
-});
-
-describe("isAiError", () => {
-  it("reconhece só os erros do provedor de IA", () => {
-    expect(isAiError(new ApiError(504, { error: "AI_TIMEOUT" }))).toBe(true);
-    expect(isAiError(new ApiError(404, { error: "NOT_FOUND" }))).toBe(false);
   });
 });
