@@ -4,7 +4,7 @@ import { MAX_CODE_LENGTH } from "../limits";
 import { z } from "zod";
 import { summarizeProjectHistory } from "../project-history";
 import { checkPackage } from "./osv";
-import { CheckedLanguage, typeCheck } from "./type-check";
+import { isTypeCheckable, typeCheck } from "./type-check";
 
 // Ferramentas que a IA pode chamar durante a revisão (docs/specs/coderv-com-claude.md, §8).
 // Rodam no nosso servidor; só o check_package consulta um serviço externo (OSV.dev).
@@ -54,8 +54,6 @@ const findText: ReviewTool = {
 // Mesmo teto de caracteres do código enviado para análise.
 const typeCheckInput = z.object({ code: z.string().max(MAX_CODE_LENGTH).nullable() });
 
-const CHECKED_LANGUAGES: readonly CheckedLanguage[] = ["typescript", "javascript"];
-
 const typeCheckTool: ReviewTool = {
   definition: {
     name: "type_check",
@@ -77,10 +75,11 @@ const typeCheckTool: ReviewTool = {
       additionalProperties: false,
     },
   },
-  isAvailable: ({ language }) => (CHECKED_LANGUAGES as readonly string[]).includes(language),
+  isAvailable: ({ language }) => isTypeCheckable(language),
   run(input, { code, language }) {
     const parsed = typeCheckInput.parse(input);
-    return typeCheck(parsed.code ?? code, language as CheckedLanguage);
+    if (!isTypeCheckable(language)) throw new Error(`type_check não se aplica a ${language}`);
+    return typeCheck(parsed.code ?? code, language);
   },
 };
 

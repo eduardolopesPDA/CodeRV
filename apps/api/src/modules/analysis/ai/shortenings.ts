@@ -1,5 +1,5 @@
 import type { AiShortening } from "./schema";
-import { CheckedLanguage, typeDiagnostics } from "./type-check";
+import { CheckedLanguage, isTypeCheckable, typeDiagnostics } from "./type-check";
 
 // Validação das encurtações (docs/specs/coderv-com-claude.md, §9.1). Não dá para provar que o
 // comportamento é o mesmo; o que dá para garantir é que o trecho existe, que fica menor e,
@@ -14,8 +14,6 @@ export interface RejectedShortening {
   shortening: AiShortening;
   reason: string;
 }
-
-const TYPE_CHECKED = new Set<string>(["typescript", "javascript"]);
 
 // Linhas sem espaços nas pontas e sem linhas vazias no começo e no fim.
 function normalizedLines(text: string): string[] {
@@ -74,7 +72,7 @@ export function validateShortenings(
   const codeLines = code.split("\n");
   const accepted: ValidShortening[] = [];
   const rejected: RejectedShortening[] = [];
-  const checkTypes = TYPE_CHECKED.has(language);
+  const checkedLanguage = isTypeCheckable(language) ? language : null;
   let originalDiagnostics: Map<string, number> | null = null;
 
   for (const shortening of shortenings) {
@@ -99,14 +97,14 @@ export function validateShortenings(
       reject(`passa do máximo de ${max} encurtações desta profundidade`);
       continue;
     }
-    if (checkTypes) {
+    if (checkedLanguage) {
       const changed = [
         ...codeLines.slice(0, position.lineStart - 1),
         ...shortening.after.split("\n"),
         ...codeLines.slice(position.lineEnd),
       ].join("\n");
-      originalDiagnostics ??= diagnosticKeys(code, language as CheckedLanguage);
-      if (introducesTypeError(originalDiagnostics, diagnosticKeys(changed, language as CheckedLanguage))) {
+      originalDiagnostics ??= diagnosticKeys(code, checkedLanguage);
+      if (introducesTypeError(originalDiagnostics, diagnosticKeys(changed, checkedLanguage))) {
         reject("a troca cria erro de tipo novo");
         continue;
       }
