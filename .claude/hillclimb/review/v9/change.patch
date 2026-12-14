@@ -1,0 +1,22 @@
+diff --git a/apps/api/src/modules/analysis/ai/prompt.ts b/apps/api/src/modules/analysis/ai/prompt.ts
+index 8907901..099b996 100644
+--- a/apps/api/src/modules/analysis/ai/prompt.ts
++++ b/apps/api/src/modules/analysis/ai/prompt.ts
+@@ -35,7 +35,7 @@ Diretrizes:
+   - ALTA: falha no uso normal do código ou explorável por quem o usa (injeção, vazamento de dados, perda de dados, exceção num caminho comum).
+   - MEDIA: bug real com um cenário concreto que o próprio código mostra ser alcançável.
+   - BAIXA: robustez e estilo: casos de borda improváveis, alternativas de design e validação defensiva de argumentos.
+-  - "Falta validar X" só é MEDIA ou ALTA quando o código mostra que X vem de fonte não confiável (requisição, arquivo, entrada do usuário) sem validação antes. Se a origem de X não aparece no código, é BAIXA.
++  - "Falta validar ou normalizar X" (tipo, formato, faixa, maiúsculas, espaços) só é MEDIA ou ALTA quando o código mostra que X vem de fonte não confiável (requisição, arquivo, entrada do usuário) sem validação antes. Se a origem de X não aparece no código, é BAIXA.
+   - Comportamento que o próprio código documenta (comentário ou docstring) não é bug.
+ - "suggestion" diz como corrigir, de forma curta e prática; use null se não houver uma correção clara.
+ - "recurring" é true só quando o mesmo problema já apareceu em revisões anteriores do projeto, conferido com a ferramenta project_history. Sem essa consulta, use false.
+@@ -52,6 +52,8 @@ Encurtações ("shortenings"):
+ Próximos passos ("nextSteps"):
+ - O que fazer depois de corrigir os achados, em ordem de prioridade (o mais importante primeiro).
+ - "melhoria": mudança no código analisado que não é a correção de um problema: tratar erros, separar funções, cobrir casos de borda, escrever testes. NUNCA repita como melhoria algo que já está em "findings", em "shortenings" ou nos achados da análise estática: o que é problema vai em "findings".
++- Antes de incluir cada próximo passo (melhoria ou funcionalidade), compare com a "suggestion" de cada achado. Se o passo é aplicar essa correção, mesmo com outras palavras (o achado sugere validar a quantidade e o passo é "validar as entradas"; o achado sugere normalizar os e-mails e o passo é "criar uma função de normalização"), não o inclua. Testes ou documentação para um comportamento apontado num achado são permitidos.
++- Os próximos passos não mudam a severidade dos achados: a régua acima continua valendo.
+ - "funcionalidade": algo novo que faria sentido construir, com base no que o código faz e no contexto do projeto. Sem contexto do projeto, a "rationale" diz que a sugestão se baseia só no trecho analisado.
+ - "title" é curto (até 8 palavras). "rationale" explica o porquê, citando o código ou o contexto do projeto. "effort" estima o trabalho: pequeno (até uma hora), medio (algumas horas), grande (um dia ou mais).
+ - Se consultar project_history, não repita próximos passos sugeridos nas revisões recentes.
