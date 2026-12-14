@@ -95,7 +95,8 @@ Quatro frentes (segurança, bugs, qualidade, telas e acessibilidade), cada uma c
 
 - **Lote 1, segurança (branch `fix/seguranca`)**: ReDoS pelo ESLint com config inline (27 letras = 24 s; 30 letras passaram de 2 min); `type_check` lendo arquivos do servidor (o valor de um arquivo de teste voltou no diagnóstico); teto global de IA esgotável com requisições inválidas; `/auth` sem limite de tentativas e com diferença de tempo entre e-mail existente e inexistente; Postgres do Docker publicado em todas as interfaces; erros 4xx do Express virando 500 e limite de 100 KB do `express.json` recusando análise válida. Os testes novos de cada item falham com o código antigo.
 - **Ficou para depois** (decisão do dono): rodar analisadores e `type_check` num `worker_thread` com timeout (tipos patológicos ainda podem demorar no event loop); o teto global (60/h) é igual ao máximo de um só usuário (15 a cada 15 min), então um usuário legítimo sozinho ainda pode esgotá-lo; o 409 `EMAIL_IN_USE` no cadastro continua (só ficou mais lento de explorar).
-- **Lotes 2 (bugs), 3 (acessibilidade) e 4 (qualidade e docs)**: pendentes.
+- **Lote 2, bugs (branch `fix/bugs`)**: validação de encurtações enxergava só os 20 primeiros erros do TypeScript; encurtação de bloco repetido ia sempre para a primeira cópia; achados do linter ignoravam as categorias pedidas (decisão do dono: filtrar; o eval pede as 5, então não muda); análise sem categoria era enviada e voltava com a mensagem em inglês do Zod; "Nada encontrado em" mostrava as chaves (`seguranca`); troca de sessão no mesmo navegador mostrava por um instante o cache do usuário anterior.
+- **Lotes 3 (acessibilidade) e 4 (qualidade e docs)**: pendentes. Depois deles, a funcionalidade de gerar spec a partir dos achados (decidida em 2026-12-14: para agente de IA, modelo fixo sem IA, com os itens que o usuário marcar).
 
 ## Possíveis próximos passos
 
