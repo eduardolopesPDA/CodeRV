@@ -10,7 +10,7 @@ import {
   TokenUsage,
 } from "./llm-client";
 import { estimateCostUsd } from "./pricing";
-import { AI_OUTPUT_FORMAT, AiAnalysisResponse, aiAnalysisResponseSchema, AiShortening } from "./schema";
+import { AI_OUTPUT_FORMAT, AiAnalysisResponse, aiAnalysisResponseSchema, AiNextStep, AiShortening } from "./schema";
 import { runTool, ToolContext, toolsFor } from "./tools";
 
 // Loop de revisão (docs/specs/coderv-com-claude.md, §6.3): a IA chama as ferramentas
@@ -34,6 +34,8 @@ export interface ReviewLoopResult {
   dropped: number;
   // Encurtações como a IA mandou; a validação (ai/shortenings.ts) fica com quem chama.
   shortenings: AiShortening[];
+  // Próximos passos como a IA mandou; a validação (ai/next-steps.ts) fica com quem chama.
+  nextSteps: AiNextStep[];
   model: string;
   rounds: number;
   toolCalls: Record<string, number>;
@@ -155,6 +157,7 @@ export async function runReviewLoop(input: ReviewLoopInput): Promise<ReviewLoopR
       findings: accepted,
       dropped: rejected.length,
       shortenings: parsed.shortenings,
+      nextSteps: parsed.nextSteps,
       model,
       rounds: round,
       toolCalls,

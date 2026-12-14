@@ -24,13 +24,24 @@ export const aiShorteningSchema = z.object({
   after: z.string(),
 });
 
+// Próximo passo sugerido (§9.2), em ordem de prioridade; validado em ai/next-steps.ts.
+export const aiNextStepSchema = z.object({
+  // "melhoria": sobre o código analisado; "funcionalidade": algo novo a construir.
+  kind: z.enum(["melhoria", "funcionalidade"]),
+  title: z.string(),
+  rationale: z.string(),
+  effort: z.enum(["pequeno", "medio", "grande"]),
+});
+
 export const aiAnalysisResponseSchema = z.object({
   findings: z.array(aiFindingSchema),
   shortenings: z.array(aiShorteningSchema),
+  nextSteps: z.array(aiNextStepSchema),
 });
 
 export type AiFinding = z.infer<typeof aiFindingSchema>;
 export type AiShortening = z.infer<typeof aiShorteningSchema>;
+export type AiNextStep = z.infer<typeof aiNextStepSchema>;
 export type AiAnalysisResponse = z.infer<typeof aiAnalysisResponseSchema>;
 
 // Enviado como output_config.format: a API garante que a resposta segue o schema.
