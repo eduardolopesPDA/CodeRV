@@ -89,6 +89,8 @@ export interface Analysis {
   aiUsage: AiUsage | null;
   /** null = encurtações não pedidas (ou análise antiga); [] = pedidas, nenhuma sugerida. */
   shortenings?: Shortening[] | null;
+  /** null = próximos passos não pedidos (ou análise antiga); [] = pedidos, nenhum sugerido. */
+  nextSteps?: NextStep[] | null;
   findings: Finding[];
   categoriesWithNoFindings: string[];
   createdAt: string;
@@ -110,6 +112,18 @@ export interface CreateAnalysisInput {
   depth: Depth;
   categories: AnalysisCategory[];
   shortenings: boolean;
+  nextSteps: boolean;
+}
+
+export type NextStepKind = "melhoria" | "funcionalidade";
+export type NextStepEffort = "pequeno" | "medio" | "grande";
+
+/** Sugestão para depois dos achados; a lista vem em ordem de prioridade. */
+export interface NextStep {
+  kind: NextStepKind;
+  title: string;
+  rationale: string;
+  effort: NextStepEffort;
 }
 
 /** Trecho que pode ficar mais curto; o servidor já conferiu que existe e que fica menor. */

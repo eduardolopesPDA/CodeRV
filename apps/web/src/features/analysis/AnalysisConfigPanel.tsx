@@ -32,6 +32,8 @@ interface AnalysisConfigPanelProps {
   onCategoriesChange: (value: AnalysisCategory[]) => void;
   shortenings: boolean;
   onShorteningsChange: (value: boolean) => void;
+  nextSteps: boolean;
+  onNextStepsChange: (value: boolean) => void;
   onAnalyze: () => void;
   isAnalyzing: boolean;
   codeLength: number;
@@ -46,6 +48,8 @@ export function AnalysisConfigPanel({
   onCategoriesChange,
   shortenings,
   onShorteningsChange,
+  nextSteps,
+  onNextStepsChange,
   onAnalyze,
   isAnalyzing,
   codeLength,
@@ -125,6 +129,12 @@ export function AnalysisConfigPanel({
           description="Trechos que podem ficar mais curtos sem mudar o comportamento."
           checked={shortenings}
           onChange={(event) => onShorteningsChange(event.target.checked)}
+        />
+        <Checkbox
+          label="Sugerir próximos passos"
+          description="Melhorias para o código e funcionalidades para construir em seguida."
+          checked={nextSteps}
+          onChange={(event) => onNextStepsChange(event.target.checked)}
         />
       </div>
 
