@@ -1,0 +1,120 @@
+# Esteira de CI do CodeRV (docs/specs/esteira-ci.md). Nenhum job chama a API da Anthropic.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  segredos:
+    name: segredos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+
+  api:
+    name: api
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: codereviewer
+          POSTGRES_PASSWORD: codereviewer
+          POSTGRES_DB: codereviewer_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U codereviewer"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://codereviewer:codereviewer@localhost:5432/codereviewer_test
+      TEST_DATABASE_URL: postgresql://codereviewer:codereviewer@localhost:5432/codereviewer_test
+      SHADOW_DATABASE_URL: postgresql://codereviewer:codereviewer@localhost:5432/codereviewer_shadow
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Ruff (análise estática de Python, como em produção)
+        run: pipx install ruff
+      - run: npm ci
+        working-directory: .
+      - run: npx prisma generate
+      - name: Migrações aplicam num banco vazio
+        run: npx prisma migrate deploy
+      - name: schema.prisma bate com as migrações
+        run: |
+          PGPASSWORD=codereviewer createdb -h localhost -U codereviewer codereviewer_shadow
+          npx prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "$SHADOW_DATABASE_URL" \
+            --exit-code
+      - run: npm run build
+      - run: npm test
+      - name: Autoteste do avaliador do eval
+        run: npx tsx eval/grade-selftest.ts
+
+  web:
+    name: web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        working-directory: .
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  auditoria:
+    name: auditoria
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Vulnerabilidade alta ou crítica em dependência de produção
+        run: npm audit --omit=dev --audit-level=high
