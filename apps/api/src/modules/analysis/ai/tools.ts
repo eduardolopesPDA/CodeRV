@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { ANALYSIS_CATEGORIES } from "../categories";
+import { MAX_CODE_LENGTH } from "../limits";
 import { z } from "zod";
 import { summarizeProjectHistory } from "../project-history";
 import { checkPackage } from "./osv";
@@ -51,7 +52,7 @@ const findText: ReviewTool = {
 };
 
 // Mesmo teto de caracteres do código enviado para análise.
-const typeCheckInput = z.object({ code: z.string().max(50_000).nullable() });
+const typeCheckInput = z.object({ code: z.string().max(MAX_CODE_LENGTH).nullable() });
 
 const CHECKED_LANGUAGES: readonly CheckedLanguage[] = ["typescript", "javascript"];
 

@@ -7,6 +7,7 @@ import { AuthenticatedRequest, requireAuth } from "../auth/auth.middleware";
 import { getUserProject } from "../projects/projects.service";
 import { AiRefusalError, AiTruncatedError } from "./ai/llm-client";
 import { ANALYSIS_CATEGORIES } from "./categories";
+import { AI_CALLS_PER_WINDOW, AI_WINDOW_MINUTES, MAX_CODE_LENGTH } from "./limits";
 import { createAnalysis, getUserAnalysis, listProjectAnalyses } from "./analysis.service";
 
 function respondToKnownAiError(err: unknown, res: Response): boolean {
@@ -50,8 +51,8 @@ const globalAiRateLimiter = rateLimit({
 });
 
 const aiCallRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 15,
+  windowMs: AI_WINDOW_MINUTES * 60 * 1000,
+  limit: AI_CALLS_PER_WINDOW,
   standardHeaders: true,
   legacyHeaders: false,
   // Por usuário logado; sem usuário, por IP (ipKeyGenerator agrupa IPv6 por bloco, para não
@@ -64,8 +65,6 @@ export const projectAnalysesRouter = Router({ mergeParams: true });
 projectAnalysesRouter.use(requireAuth);
 
 const categorySchema = z.enum(ANALYSIS_CATEGORIES);
-
-const MAX_CODE_LENGTH = 50_000;
 
 const SUPPORTED_LANGUAGES = ["javascript", "typescript", "python", "java", "go", "rust", "php", "csharp"] as const;
 

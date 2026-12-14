@@ -14,15 +14,17 @@ import { projectsApi } from "@/lib/api/projects";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/query/keys";
 import { formatNumber } from "@/lib/format";
+import {
+  CONTEXT_MAX_CHARS,
+  FILE_MAX_CHARS,
+  FILES_MAX_COUNT,
+  FILES_MAX_TOTAL_CHARS,
+} from "@/lib/limits";
 import { AI_PROVIDER_NAME } from "@/lib/labels";
 import type { Project, ProjectFile } from "@/lib/api/types";
 import { useProject } from "./ProjectLayout";
 
 // Mesmos limites da API (docs/specs/coderv-com-claude.md, §7.1); a API valida de novo.
-const CONTEXT_MAX_CHARS = 4_000;
-const FILE_MAX_CHARS = 15_000;
-const FILES_MAX_COUNT = 5;
-const FILES_MAX_TOTAL_CHARS = 40_000;
 
 export function ContextPage() {
   const { project } = useProject();

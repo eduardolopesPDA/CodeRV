@@ -8,6 +8,11 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Surface } from "@/components/ui/Surface";
 import { formatChars } from "@/lib/format";
 import {
+  AI_CALLS_PER_WINDOW,
+  AI_WINDOW_MINUTES,
+  MAX_CODE_LENGTH,
+} from "@/lib/limits";
+import {
   ANALYSIS_CATEGORIES,
   DEPTHS,
   type AnalysisCategory,
@@ -21,8 +26,6 @@ import {
   AI_PROVIDER_NAME,
   LANGUAGES,
 } from "@/lib/labels";
-
-export const MAX_CODE_LENGTH = 50_000;
 
 interface AnalysisConfigPanelProps {
   language: string;
@@ -160,7 +163,8 @@ export function AnalysisConfigPanel({
       <div className="space-y-3 border-t border-line pt-4">
         <p className="flex items-start gap-2 text-[11px] leading-relaxed text-subtle">
           <Zap className="mt-0.5 h-3.5 w-3.5 shrink-0 text-papaya-400" />
-          Análises com IA têm um limite de 15 chamadas a cada 15 minutos.
+          Análises com IA têm um limite de {AI_CALLS_PER_WINDOW} chamadas a cada{" "}
+          {AI_WINDOW_MINUTES} minutos.
         </p>
         <p className="flex items-start gap-2 text-[11px] leading-relaxed text-subtle">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-subtle" />O código é
