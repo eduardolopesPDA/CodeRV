@@ -69,6 +69,23 @@ describe("validateShortenings", () => {
     expect(rejected[0].reason).toContain(reason);
   });
 
+  it("enxerga erro de tipo novo mesmo quando o trecho já tem mais de 20 erros", () => {
+    // Nomes do projeto que não estão no trecho geram muitos "Cannot find name"; antes, só os 20
+    // primeiros diagnósticos entravam na comparação e um erro novo no fim passava.
+    const muitosErros = Array.from({ length: 22 }, (_, i) => `export const v${i} = naoExiste${i};`).join("\n");
+    const fim =
+      "export function total(xs: number[]): number {\n  let soma = 0;\n  for (const x of xs) soma += x;\n  return soma;\n}";
+    const codigo = `${muitosErros}\n${fim}\n`;
+    const { accepted, rejected } = validateShortenings(
+      codigo,
+      "typescript",
+      [s("reduce", "  let soma = 0;\n  for (const x of xs) soma += x;\n  return soma;", "  return String(xs);")],
+      5
+    );
+    expect(accepted).toEqual([]);
+    expect(rejected[0].reason).toContain("erro de tipo novo");
+  });
+
   it("rejeita a segunda encurtação que sobrepõe a primeira", () => {
     const { accepted, rejected } = validateShortenings(
       code,
@@ -81,6 +98,22 @@ describe("validateShortenings", () => {
     );
     expect(accepted.map((a) => a.title)).toEqual(["laço"]);
     expect(rejected[0].reason).toContain("sobrepõe");
+  });
+
+  it("bloco repetido: cada sugestão vai para uma cópia diferente", () => {
+    const bloco = "  if (x === true) {\n    return 1;\n  }";
+    const repetido = `function a(x: boolean) {\n${bloco}\n  return 0;\n}\nfunction b(x: boolean) {\n${bloco}\n  return 0;\n}\n`;
+    const { accepted, rejected } = validateShortenings(
+      repetido,
+      "typescript",
+      [s("primeira", bloco, "  if (x) return 1;"), s("segunda", bloco, "  if (x) return 1;")],
+      5
+    );
+    expect(rejected).toEqual([]);
+    expect(accepted.map((a) => [a.lineStart, a.lineEnd])).toEqual([
+      [2, 4],
+      [8, 10],
+    ]);
   });
 
   it("respeita o máximo da profundidade", () => {

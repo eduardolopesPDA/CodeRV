@@ -248,6 +248,24 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
     });
   });
 
+  describe("categorias", () => {
+    it("achados do linter só aparecem nas categorias pedidas", async () => {
+      const code = "console.log(naoDefinida);\n"; // no-undef: categoria bugs
+      const soSeguranca = await dono
+        .post(`/projects/${projectId}/analyses`)
+        .send({ ...analysisBody, code, categories: ["seguranca"] })
+        .expect(201);
+      expect(soSeguranca.body.findings).toEqual([]);
+      expect(soSeguranca.body.categoriesWithNoFindings).toEqual(["seguranca"]);
+
+      const comBugs = await dono
+        .post(`/projects/${projectId}/analyses`)
+        .send({ ...analysisBody, code, categories: ["bugs"] })
+        .expect(201);
+      expect(comBugs.body.findings).toEqual([expect.objectContaining({ category: "bugs", source: "STATIC_ANALYSIS" })]);
+    });
+  });
+
   describe("encurtações", () => {
     it("pedidas: ficam salvas com a análise", async () => {
       const analysis = (await dono.get(`/analyses/${analysisId}`).expect(200)).body;

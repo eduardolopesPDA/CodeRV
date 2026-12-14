@@ -38,8 +38,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     staleTime: 5 * 60_000,
   });
 
+  // Troca de sessão (login, cadastro, logout ou sessão expirada) apaga o cache inteiro antes de
+  // gravar o usuário: senão, quem entra no mesmo navegador via por um instante os projetos e
+  // análises do usuário anterior, que continuavam em cache.
+  const startSession = (user: AuthUser | null) => {
+    queryClient.clear();
+    queryClient.setQueryData(queryKeys.me, user);
+  };
+
   useEffect(() => {
     const onUnauthorized = () => {
+      queryClient.clear();
       queryClient.setQueryData(queryKeys.me, null);
     };
     window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
@@ -51,18 +60,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading: meQuery.isLoading,
     login: async (email, password) => {
       const response = await authApi.login({ email, password });
-      queryClient.setQueryData(queryKeys.me, response.user);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.projects });
+      startSession(response.user);
     },
     register: async (input) => {
       const response = await authApi.register(input);
-      queryClient.setQueryData(queryKeys.me, response.user);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.projects });
+      startSession(response.user);
     },
     logout: async () => {
       await authApi.logout().catch(() => undefined);
-      queryClient.setQueryData(queryKeys.me, null);
-      queryClient.clear();
+      startSession(null);
     },
   };
 

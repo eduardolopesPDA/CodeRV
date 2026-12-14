@@ -85,6 +85,11 @@ export const LANGUAGES = [
   { value: "csharp", label: "C#" },
 ] as const;
 
+/** Nome da categoria para a tela; a API devolve a chave (ex.: "seguranca"). */
+export function categoryLabel(value: string): string {
+  return CATEGORY_LABELS[value as AnalysisCategory] ?? value;
+}
+
 export function languageLabel(value: string): string {
   return (
     LANGUAGES.find((l) => l.value === value)?.label ??

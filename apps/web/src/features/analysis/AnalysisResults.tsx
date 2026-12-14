@@ -10,6 +10,7 @@ import { AnalysisStats } from "./AnalysisStats";
 import { NextStepsSection } from "./NextStepsSection";
 import { ShorteningsSection } from "./ShorteningsSection";
 import {
+  categoryLabel,
   DEPTH_LABELS,
   SEVERITY_CLASSES,
   SEVERITY_LABELS,
@@ -103,7 +104,8 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
           <div className="mt-4 flex items-start gap-2.5 rounded-field border border-positive-line bg-positive-soft px-3 py-2.5">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-positive" />
             <p className="text-[13px] leading-relaxed text-positive">
-              Nada encontrado em {analysis.categoriesWithNoFindings.join(", ")}.
+              Nada encontrado em{" "}
+              {analysis.categoriesWithNoFindings.map(categoryLabel).join(", ")}.
             </p>
           </div>
         ) : null}
