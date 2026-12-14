@@ -8,6 +8,8 @@ export interface DraftState {
   shortenings?: boolean;
   /** Pedir próximos passos; idem. */
   nextSteps?: boolean;
+  /** Última análise feita na aba Revisão, para o resultado não sumir ao trocar de aba. */
+  lastAnalysisId?: string;
 }
 
 const draftKey = (projectId: string) => `coderv:draft:${projectId}`;

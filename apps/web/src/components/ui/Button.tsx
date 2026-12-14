@@ -59,6 +59,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       className,
       children,
       type = "button",
+      onClick,
       ...props
     },
     ref,
@@ -66,8 +67,23 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     <button
       ref={ref}
       type={type}
-      className={buttonVariants({ variant, size, className })}
-      disabled={disabled || loading}
+      className={buttonVariants({
+        variant,
+        size,
+        className: cn(loading && "cursor-wait", className),
+      })}
+      // Carregando, o botão continua focável (aria-disabled em vez de disabled): com disabled,
+      // o foco de quem usa teclado caía no body no meio de uma análise de até 90 s.
+      disabled={disabled}
+      aria-disabled={loading || undefined}
+      aria-busy={loading || undefined}
+      onClick={(event) => {
+        if (loading) {
+          event.preventDefault();
+          return;
+        }
+        onClick?.(event);
+      }}
       {...props}
     >
       {loading ? (
