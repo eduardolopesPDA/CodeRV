@@ -18,6 +18,11 @@ jobs:
   segredos:
     name: segredos
     runs-on: ubuntu-latest
+    # A action lista os commits do PR pela API do GitHub; em repositório privado isso
+    # exige pull-requests: read (sem ela, 403 em /pulls/N/commits).
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v5
         with:
