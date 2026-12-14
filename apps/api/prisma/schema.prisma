@@ -2,9 +2,10 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// A URL do banco fica em prisma.config.ts (CLI) e no adaptador de src/infra/prisma/client.ts
+// (aplicação), como pede o Prisma 7.
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum Depth {

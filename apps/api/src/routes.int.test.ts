@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@prisma/client";
 import { app } from "./app";
+import { prisma } from "./infra/prisma/client";
 import { runAiAnalysis, type AiAnalysisResult } from "./modules/analysis/ai/ai-analyzer";
 
 // Testes de integração das rotas contra um Postgres de verdade (TEST_DATABASE_URL; ver
@@ -58,6 +60,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
       .send({ name: "x", email: "nao-e-email", password: "senha-de-teste-123" })
       .expect(400);
     expect(response.body.error.fieldErrors.email).toHaveLength(1);
+  });
+
+  it("e-mail repetido: 409 na rota, e o banco ainda devolve P2002 (adaptador pg do Prisma 7)", async () => {
+    const email = `repetido-${randomUUID()}@example.test`;
+    const body = { name: "x", email, password: "senha-de-teste-123" };
+    await request(app).post("/auth/register").send(body).expect(201);
+    const again = await request(app).post("/auth/register").send(body).expect(409);
+    expect(again.body.error).toBe("EMAIL_IN_USE");
+    // auth.service trata corrida de cadastro pelo código P2002: o adaptador precisa mantê-lo.
+    const duplicate = prisma.user.create({ data: { email, name: "x", passwordHash: "x" } });
+    await expect(duplicate).rejects.toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
+    await expect(duplicate).rejects.toMatchObject({ code: "P2002" });
   });
 
   it("sem login, as rotas de projeto respondem 401", async () => {

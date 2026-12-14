@@ -42,7 +42,8 @@ Validação (na raiz; é o que o CI roda, ver `.github/workflows/ci.yml`):
 - O npm 11 pede aprovação explícita de scripts de instalação (`allowScripts` no `package.json` da raiz, por versão). Ao atualizar `bcrypt`, `prisma` ou `esbuild`, aprove a versão nova com `npm install-scripts approve <pacote>` e tire a antiga.
 - O analisador de Python precisa do binário `ruff` no PATH (o CI instala com `pipx install ruff`); sem ele, os achados estáticos de Python somem em silêncio.
 - `npm ci` apaga o `node_modules`: no Windows, pare os servidores de dev antes (eles seguram binários nativos), e rode `npx prisma generate` em `apps/api` depois.
-- `prisma migrate dev` não roda em terminal não interativo; nesse caso gere o SQL com `prisma migrate diff`, salve em `prisma/migrations/<timestamp>_<nome>/migration.sql` e aplique com `prisma migrate deploy`. Revise o SQL gerado: colunas `NOT NULL` novas em tabelas com dados precisam de backfill escrito à mão.
+- `prisma migrate dev` não roda em terminal não interativo; nesse caso gere o SQL com `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` (Prisma 7; os parâmetros antigos `--from-schema-datasource`/`--to-schema-datamodel` não existem mais), salve em `prisma/migrations/<timestamp>_<nome>/migration.sql` e aplique com `prisma migrate deploy`. Revise o SQL gerado: colunas `NOT NULL` novas em tabelas com dados precisam de backfill escrito à mão.
+- **Prisma 7**: a URL do banco fica em `apps/api/prisma.config.ts` (CLI, com `dotenv`, porque o Prisma 7 não lê o `.env` sozinho) e no adaptador `@prisma/adapter-pg` em `src/infra/prisma/client.ts` (aplicação; `createPrismaClient(url)` também é usado pelos testes). O gerador continua `prisma-client-js`, com import de `@prisma/client`, porque a API é CommonJS; ele está descontinuado e vai precisar virar `prisma-client` (com `output`) numa versão futura.
 
 ## Arquitetura
 
@@ -50,7 +51,7 @@ Monorepo via npm workspaces: `apps/api` (Express + TypeScript) e `apps/web` (Rea
 
 ### Módulos do backend (`apps/api/src/modules/*`)
 
-Cada módulo segue o par `*.routes.ts` + `*.service.ts` (routes cuidam de HTTP/validação com Zod, services concentram a lógica). Módulos: `auth`, `projects`, `analysis`. `app.ts` monta o Express (usado também pelos testes com supertest) e `server.ts` só sobe a porta. Infra transversal fica em `apps/api/src/infra` (`error-handler.ts` — handler global; o Express 5 já repassa a ele os erros de handlers `async`; `prisma/client.ts`).
+Cada módulo segue o par `*.routes.ts` + `*.service.ts` (routes cuidam de HTTP/validação com Zod, services concentram a lógica). Módulos: `auth`, `projects`, `analysis`. `app.ts` monta o Express (usado também pelos testes com supertest) e `server.ts` só sobe a porta. Infra transversal fica em `apps/api/src/infra` (`error-handler.ts` — handler global; o Express 5 já repassa a ele os erros de handlers `async`; `prisma/client.ts`, PrismaClient com o adaptador do Postgres).
 
 - **auth**: registro/login/logout/me. Senha com bcrypt; JWT guardado em **cookie httpOnly** (não em localStorage — foi uma migração deliberada por segurança, não reverter). `GET /auth/me` responde `{ user }`.
 - **projects**: projetos pertencem direto a um usuário (`Project.userId`). Têm `name`, `description` e o contexto enviado à IA: `context` (até 4.000 caracteres, no `PATCH /projects/:id`) e arquivos-chave (`ProjectFile`, em `GET/PUT /projects/:id/files` e `DELETE /projects/:id/files/:fileId`; até 5 arquivos, 15.000 caracteres cada, 40.000 no total, validados no service).
