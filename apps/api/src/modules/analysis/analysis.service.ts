@@ -25,6 +25,8 @@ export interface CreateAnalysisInput {
   history?: ToolContext["history"];
   // Pedir encurtações à IA (padrão: sim).
   shortenings?: boolean;
+  // Pedir próximos passos à IA (padrão: sim).
+  nextSteps?: boolean;
 }
 
 // Pipeline de revisão sem persistência (linter + IA + deduplicação).
@@ -116,6 +118,17 @@ export async function createAnalysis(projectId: string, input: CreateAnalysisInp
               after,
               lineStart,
               lineEnd,
+            })),
+          }),
+      // Idem: null quando o usuário não pediu próximos passos.
+      ...(input.nextSteps === false
+        ? {}
+        : {
+            nextSteps: review.ai.nextSteps.map(({ kind, title, rationale, effort }) => ({
+              kind,
+              title,
+              rationale,
+              effort,
             })),
           }),
       findings: {

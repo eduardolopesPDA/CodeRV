@@ -5,12 +5,20 @@ import { prisma } from "../../infra/prisma/client";
 // Quem chama já conferiu que o projeto é do usuário.
 
 const ANALYSES_SUMMARIZED = 10;
-const ANALYSES_WITH_AI_DETAILS = 3;
+const ANALYSES_WITH_AI_DETAILS = 3; // achados de IA e próximos passos
 const TOP_LINTER_RULES = 5;
 const DESCRIPTION_MAX_CHARS = 150;
 
 function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+// Títulos dos próximos passos salvos; [] para análises antigas ou sem próximos passos.
+function nextStepTitles(nextSteps: unknown): string[] {
+  if (!Array.isArray(nextSteps)) return [];
+  return nextSteps
+    .map((step) => (step as { title?: unknown })?.title)
+    .filter((t): t is string => typeof t === "string");
 }
 
 function ruleIdOf(metadata: unknown): string | null {
@@ -25,6 +33,7 @@ export async function summarizeProjectHistory(projectId: string, category: strin
     take: ANALYSES_SUMMARIZED,
     select: {
       createdAt: true,
+      nextSteps: true,
       findings: {
         where: category ? { category } : undefined,
         select: { category: true, severity: true, line: true, description: true, source: true, metadata: true },
@@ -47,7 +56,7 @@ export async function summarizeProjectHistory(projectId: string, category: strin
       .sort((a, b) => b[1] - a[1])
       .slice(0, TOP_LINTER_RULES)
       .map(([rule, count]) => ({ rule, count })),
-    recentAiFindings: analyses.slice(0, ANALYSES_WITH_AI_DETAILS).map((analysis) => ({
+    recentAnalyses: analyses.slice(0, ANALYSES_WITH_AI_DETAILS).map((analysis) => ({
       date: analysis.createdAt.toISOString().slice(0, 10),
       findings: analysis.findings
         .filter((finding) => finding.source === "AI")
@@ -57,6 +66,7 @@ export async function summarizeProjectHistory(projectId: string, category: strin
           line: finding.line,
           description: truncate(finding.description, DESCRIPTION_MAX_CHARS),
         })),
+      nextSteps: nextStepTitles(analysis.nextSteps),
     })),
   };
 }
