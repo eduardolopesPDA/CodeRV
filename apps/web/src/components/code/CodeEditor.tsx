@@ -32,7 +32,7 @@ export const defineTheme: BeforeMount = (monaco) => {
     base: "vs-dark",
     inherit: true,
     rules: [
-      { token: "comment", foreground: "6B7280", fontStyle: "italic" },
+      { token: "comment", foreground: "7A8291", fontStyle: "italic" },
       { token: "keyword", foreground: "FFAB4D" },
       { token: "string", foreground: "3DDC97" },
       { token: "number", foreground: "FFC680" },
@@ -42,7 +42,8 @@ export const defineTheme: BeforeMount = (monaco) => {
     colors: {
       "editor.background": "#0B0C10",
       "editor.foreground": "#E1E3E8",
-      "editorLineNumber.foreground": "#3A4049",
+      // #3A4049 dava 1,87:1 no fundo do editor; os achados citam linhas, então elas precisam ser legíveis.
+      "editorLineNumber.foreground": "#7A8291",
       "editorLineNumber.activeForeground": "#9AA0AF",
       "editorCursor.foreground": "#FF8000",
       "editor.selectionBackground": "#FF800033",

@@ -213,7 +213,7 @@ function FilterChip({
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
         active
-          ? "border-papaya-500/40 bg-papaya-500/12 text-papaya-300"
+          ? "border-papaya-500/40 bg-papaya-500/10 text-papaya-300"
           : "border-line-strong bg-raised text-muted hover:text-ink",
       )}
     >

@@ -8,7 +8,7 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "bg-papaya-500 text-white hover:bg-papaya-400 active:bg-papaya-600 disabled:bg-papaya-500/40 shadow-[0_1px_0_0_rgb(255_255_255/0.2)_inset]",
+    "bg-papaya-500 text-carbon-950 hover:bg-papaya-400 active:bg-papaya-600 disabled:bg-papaya-500/40 shadow-[0_1px_0_0_rgb(255_255_255/0.2)_inset]",
   secondary:
     "bg-raised text-ink hover:bg-overlay border border-line-strong disabled:opacity-50",
   ghost:
