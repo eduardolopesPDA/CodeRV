@@ -7,6 +7,10 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # CLI, cliente e adaptador do Prisma precisam da mesma versão: atualizar só a CLI
+      # (como no PR #8) quebra o prisma generate.
+      prisma:
+        patterns: ["prisma", "@prisma/*"]
       menores-e-correcoes:
         update-types: [minor, patch]
     ignore:

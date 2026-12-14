@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/infra/prisma/client";
 
 // Testes de integração usam um banco só deles, apontado por TEST_DATABASE_URL. Sem a variável,
 // esses testes são pulados. Com ela, as migrações são aplicadas e as tabelas esvaziadas, então
@@ -14,7 +14,7 @@ export default async function setup(): Promise<void> {
 
   execSync("npx prisma migrate deploy", { env: { ...process.env, DATABASE_URL: url }, stdio: "pipe" });
 
-  const prisma = new PrismaClient({ datasourceUrl: url });
+  const prisma = createPrismaClient(url);
   await prisma.$executeRawUnsafe('TRUNCATE "Finding", "Analysis", "ProjectFile", "Project", "User" CASCADE');
   await prisma.$disconnect();
 }
