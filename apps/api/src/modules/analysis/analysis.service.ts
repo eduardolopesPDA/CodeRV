@@ -108,6 +108,19 @@ export async function createAnalysis(projectId: string, input: CreateAnalysisInp
         rounds: review.ai.rounds,
         toolCalls: review.ai.toolCalls,
       },
+      // Sem o campo, fica null: o usuário não pediu encurtações.
+      ...(input.shortenings === false
+        ? {}
+        : {
+            shortenings: review.ai.shortenings.map(({ title, explanation, before, after, lineStart, lineEnd }) => ({
+              title,
+              explanation,
+              before,
+              after,
+              lineStart,
+              lineEnd,
+            })),
+          }),
       findings: {
         create: review.findings,
       },

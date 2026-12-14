@@ -60,17 +60,20 @@ model ProjectFile {
 }
 
 model Analysis {
-  id         String    @id @default(uuid())
-  projectId  String
-  code       String
-  language   String
-  depth      Depth
-  categories String[]
-  durationMs Int?
-  aiUsage    Json?
-  project    Project   @relation(fields: [projectId], references: [id])
-  findings   Finding[]
-  createdAt  DateTime  @default(now())
+  id          String    @id @default(uuid())
+  projectId   String
+  code        String
+  language    String
+  depth       Depth
+  categories  String[]
+  durationMs  Int?
+  aiUsage     Json?
+  // Encurtações validadas: [{ title, explanation, before, after, lineStart, lineEnd }].
+  // null = não pedidas (ou análise antiga); [] = pedidas, nenhuma sugerida.
+  shortenings Json?
+  project     Project   @relation(fields: [projectId], references: [id])
+  findings    Finding[]
+  createdAt   DateTime  @default(now())
 }
 
 model Finding {
