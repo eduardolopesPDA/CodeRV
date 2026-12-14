@@ -17,17 +17,15 @@ updates:
       menores-e-correcoes:
         update-types: [minor, patch]
     ignore:
-      # O TypeScript 7 removeu a Compiler API clássica que o type_check usa.
-      - dependency-name: typescript
-        update-types: ["version-update:semver-major"]
-      # O ESLint 10 removeu o modo eslintrc que o analisador de código dos usuários usa.
-      - dependency-name: eslint
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@eslint/js"
-        update-types: ["version-update:semver-major"]
-      # Os helpers de Zod do SDK da Anthropic aceitam Zod 3 e 4; uma versão principal nova
-      # precisa esperar o SDK.
-      - dependency-name: zod
+      # Versões principais são feitas de propósito, como tarefa planejada (uma por vez, com o
+      # que precisa mudar junto): sozinho, o Dependabot sobe um pacote sem os parceiros e não
+      # adapta o código (PRs #7, #8, #10 e #11). Aqui ele cuida só de minor e patch; o job
+      # `auditoria` do CI avisa se uma vulnerabilidade só tiver correção numa versão principal.
+      # Bloqueios que importam ao planejar:
+      # - typescript: o 7 removeu a Compiler API clássica que o type_check usa;
+      # - eslint e @eslint/js: o 10 removeu o modo eslintrc do analisador dos usuários;
+      # - zod: os helpers do SDK da Anthropic aceitam só o 3 e o 4.
+      - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions

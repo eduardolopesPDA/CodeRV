@@ -70,10 +70,12 @@ No front, só o que é lógica pura (`lib/format.ts`, `lib/api/errors.ts`). Test
 ## 7. Dependabot (`.github/dependabot.yml`)
 
 - npm (semanal, atualizações menores e de correção agrupadas) e GitHub Actions (semanal).
-- **Ignorar versão principal** de:
+- Grupos que sobem juntos: `prisma` (`prisma` e `@prisma/*`) e `react` (`react`, `react-dom` e os tipos).
+- **Nenhuma versão principal de pacote npm** (decidido em 2026-12-14): sozinho, o Dependabot subia um pacote sem os parceiros e não adaptava o código, e os PRs #7, #8, #10 e #11 precisaram de correção à mão. Versões principais viram tarefa planejada, uma por vez, num branch próprio; vale revisar as pendentes de tempos em tempos (por exemplo, uma vez por mês). O job `auditoria` avisa se uma vulnerabilidade só tiver correção numa versão principal. Ao planejar, lembrar:
   - `typescript`: o TypeScript 7 removeu a Compiler API que o `type_check` usa;
   - `eslint`: o ESLint 10 removeu o modo `eslintrc` que o analisador usa;
-  - `zod`: os helpers do SDK usam o subcaminho `zod/v4` do Zod 3.
+  - `zod`: os helpers do SDK aceitam só o Zod 3 e o 4.
+- As GitHub Actions continuam recebendo versão principal.
 
 ## 8. O que fica com o dono do repositório
 
