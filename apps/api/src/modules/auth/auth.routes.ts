@@ -6,6 +6,7 @@ import { EmailInUseError, getUserById, registerUser, validateCredentials } from 
 import { AuthenticatedRequest, requireAuth } from "./auth.middleware";
 import { clearAuthCookie, setAuthCookie } from "./cookies";
 import { signToken } from "./jwt";
+import { canRegister, parseRegistrationPolicy } from "./registration-policy";
 
 export const authRouter = Router();
 
@@ -46,6 +47,12 @@ authRouter.post("/register", registerRateLimiter, async (req, res) => {
   if (!input) return;
 
   const { email, name, password } = input;
+
+  // Antes de procurar o e-mail no banco: fora da lista, ninguém descobre quem já tem conta.
+  const policy = parseRegistrationPolicy(process.env.REGISTRATION_ALLOWED_EMAILS, process.env.NODE_ENV);
+  if (!canRegister(policy, email)) {
+    return res.status(403).json({ error: "REGISTRATION_CLOSED" });
+  }
 
   try {
     const user = await registerUser(email, name, password);

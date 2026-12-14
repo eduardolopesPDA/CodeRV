@@ -80,6 +80,29 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
     await expect(duplicate).rejects.toMatchObject({ code: "P2002" });
   });
 
+  it("cadastro fechado: só e-mails da lista criam conta, e o 403 vem antes do 409", async () => {
+    const permitido = `time-${randomUUID()}@example.test`;
+    const jaCadastrado = `fora-${randomUUID()}@example.test`;
+    await request(app)
+      .post("/auth/register")
+      .send({ name: "x", email: jaCadastrado, password: "senha-de-teste-123" })
+      .expect(201);
+    vi.stubEnv("REGISTRATION_ALLOWED_EMAILS", `outra@example.test, ${permitido.toUpperCase()}`);
+    try {
+      const fora = await request(app)
+        .post("/auth/register")
+        .send({ name: "x", email: jaCadastrado, password: "senha-de-teste-123" })
+        .expect(403);
+      expect(fora.body.error).toBe("REGISTRATION_CLOSED");
+      await request(app)
+        .post("/auth/register")
+        .send({ name: "x", email: permitido, password: "senha-de-teste-123" })
+        .expect(201);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("sem login, as rotas de projeto respondem 401", async () => {
     await request(app).get("/projects").expect(401);
   });
