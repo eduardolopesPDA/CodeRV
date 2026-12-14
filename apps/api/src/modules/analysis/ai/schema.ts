@@ -1,5 +1,5 @@
-// zod/v4: os helpers do SDK da Anthropic (zodOutputFormat) exigem schemas do Zod 4.
-import { z } from "zod/v4";
+// Zod 4: os helpers do SDK da Anthropic (zodOutputFormat) exigem schemas do Zod 4.
+import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 
 export const aiFindingSchema = z.object({

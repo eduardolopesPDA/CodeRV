@@ -25,7 +25,10 @@ export function AppShell() {
           <Logo to="/projects" />
         </header>
 
-        <main key={location.pathname} className="min-w-0 flex-1 animate-fade-in">
+        <main
+          key={location.pathname}
+          className="min-w-0 flex-1 animate-fade-in"
+        >
           <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
             <Outlet />
           </div>

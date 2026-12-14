@@ -24,8 +24,7 @@ export function formatRelative(iso: string): string {
   const minutes = Math.round(diffMs / 60_000);
 
   if (abs < 60_000) return "agora há pouco";
-  if (abs < 3_600_000)
-    return relativeFormatter.format(minutes, "minute");
+  if (abs < 3_600_000) return relativeFormatter.format(minutes, "minute");
   if (abs < 86_400_000)
     return relativeFormatter.format(Math.round(diffMs / 3_600_000), "hour");
   if (abs < 2_592_000_000)

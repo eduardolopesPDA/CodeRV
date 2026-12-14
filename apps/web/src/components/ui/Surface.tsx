@@ -19,10 +19,7 @@ export function Surface({
   );
 }
 
-export function Panel({
-  className,
-  ...props
-}: HTMLAttributes<HTMLDivElement>) {
+export function Panel({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(

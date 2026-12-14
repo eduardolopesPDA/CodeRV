@@ -111,9 +111,7 @@ export function ProjectLayout() {
             className={({ isActive }) =>
               cn(
                 "relative shrink-0 px-4 py-3 text-[13px] font-semibold transition-colors",
-                isActive
-                  ? "text-ink"
-                  : "text-subtle hover:text-muted",
+                isActive ? "text-ink" : "text-subtle hover:text-muted",
               )
             }
           >

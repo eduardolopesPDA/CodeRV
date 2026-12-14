@@ -2,11 +2,7 @@ export type Depth = "RAPIDA" | "PADRAO" | "DETALHADA";
 export type Severity = "BAIXA" | "MEDIA" | "ALTA";
 export type FindingSource = "STATIC_ANALYSIS" | "AI";
 export type AnalysisCategory =
-  | "bugs"
-  | "seguranca"
-  | "performance"
-  | "legibilidade"
-  | "boas_praticas";
+  "bugs" | "seguranca" | "performance" | "legibilidade" | "boas_praticas";
 
 export const ANALYSIS_CATEGORIES: AnalysisCategory[] = [
   "bugs",
@@ -33,7 +29,9 @@ export interface Project {
   createdAt: string;
 }
 
-export type ProjectPatch = Partial<Pick<Project, "name" | "description" | "context">>;
+export type ProjectPatch = Partial<
+  Pick<Project, "name" | "description" | "context">
+>;
 
 /** Arquivo-chave do projeto (README, package.json...), enviado à IA com o contexto. */
 export interface ProjectFile {

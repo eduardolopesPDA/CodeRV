@@ -1,11 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import {
-  EmailInUseError,
-  getUserById,
-  registerUser,
-  validateCredentials,
-} from "./auth.service";
+import { EmailInUseError, getUserById, registerUser, validateCredentials } from "./auth.service";
 import { AuthenticatedRequest, requireAuth } from "./auth.middleware";
 import { clearAuthCookie, setAuthCookie } from "./cookies";
 import { signToken } from "./jwt";
@@ -13,7 +8,7 @@ import { signToken } from "./jwt";
 export const authRouter = Router();
 
 const registerSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   name: z.string().min(1),
   password: z.string().min(8),
 });
@@ -21,7 +16,7 @@ const registerSchema = z.object({
 authRouter.post("/register", async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
+    return res.status(400).json({ error: z.flattenError(parsed.error) });
   }
 
   const { email, name, password } = parsed.data;
@@ -39,14 +34,14 @@ authRouter.post("/register", async (req, res) => {
 });
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   password: z.string().min(1),
 });
 
 authRouter.post("/login", async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
+    return res.status(400).json({ error: z.flattenError(parsed.error) });
   }
 
   const { email, password } = parsed.data;

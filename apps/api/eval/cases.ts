@@ -60,7 +60,9 @@ export const CASES: CaseSpec[] = [
     file: "js-03-perfil.js",
     language: "javascript",
     about: "innerHTML com texto do usuário (XSS) ao lado de um textContent correto.",
-    issues: [{ what: "XSS: bio do usuário vai para innerHTML", contains: ["bio.innerHTML ="], categories: ["seguranca"] }],
+    issues: [
+      { what: "XSS: bio do usuário vai para innerHTML", contains: ["bio.innerHTML ="], categories: ["seguranca"] },
+    ],
     traps: [{ why: "textContent não interpreta HTML; é seguro", contains: "titulo.textContent =" }],
   },
   {
@@ -70,7 +72,12 @@ export const CASES: CaseSpec[] = [
     about: "Código limpo: debounce correto. Não deveria haver achados relevantes.",
     issues: [],
     shortenable: [],
-    traps: [{ why: "função normal (não arrow) preserva o `this` do chamador de propósito", contains: "fn.apply(this, args);" }],
+    traps: [
+      {
+        why: "função normal (não arrow) preserva o `this` do chamador de propósito",
+        contains: "fn.apply(this, args);",
+      },
+    ],
   },
   {
     id: "js-05-ranking",
@@ -92,7 +99,11 @@ export const CASES: CaseSpec[] = [
     language: "javascript",
     about: "Comparação exata de ponto flutuante numa regra de frete grátis.",
     issues: [
-      { what: "=== entre floats quase nunca é verdadeiro", contains: ["return total - TAXA_ENTREGA === 100.0;"], categories: ["bugs"] },
+      {
+        what: "=== entre floats quase nunca é verdadeiro",
+        contains: ["return total - TAXA_ENTREGA === 100.0;"],
+        categories: ["bugs"],
+      },
     ],
     traps: [{ why: "comparação com tolerância relativa está correta", contains: "Math.abs(a - b) < Number.EPSILON" }],
   },
@@ -115,7 +126,13 @@ export const CASES: CaseSpec[] = [
     file: "ts-08-usuarios.ts",
     language: "typescript",
     about: "Asserção não nula (!) sobre um find que pode não encontrar nada.",
-    issues: [{ what: "gerente pode ser undefined; ! esconde o erro", contains: ["return gerente!.email;"], categories: ["bugs"] }],
+    issues: [
+      {
+        what: "gerente pode ser undefined; ! esconde o erro",
+        contains: ["return gerente!.email;"],
+        categories: ["bugs"],
+      },
+    ],
     traps: [{ why: "optional chaining com valor padrão está correto", contains: "return usuario?.email ??" }],
   },
   {
@@ -140,7 +157,11 @@ export const CASES: CaseSpec[] = [
     issues: [
       {
         what: "race condition entre a checagem de saldo e o débito",
-        contains: ["conta.saldo < valor) return false;", "await registrarAuditoria(contaId, valor);", "conta.saldo -= valor;"],
+        contains: [
+          "conta.saldo < valor) return false;",
+          "await registrarAuditoria(contaId, valor);",
+          "conta.saldo -= valor;",
+        ],
         categories: ["bugs", "seguranca"],
       },
     ],
@@ -153,8 +174,16 @@ export const CASES: CaseSpec[] = [
     about: "Segredo no código, token com Math.random e 'assinatura' que é só base64.",
     issues: [
       { what: "segredo hardcoded no código", contains: ["const SEGREDO_JWT ="], categories: ["seguranca"] },
-      { what: "Math.random não é criptograficamente seguro", contains: ["return Math.random().toString(36)"], categories: ["seguranca"] },
-      { what: "base64 não é assinatura e expõe o segredo", contains: ["return Buffer.from(`${payload}.${SEGREDO_JWT}`)"], categories: ["seguranca"] },
+      {
+        what: "Math.random não é criptograficamente seguro",
+        contains: ["return Math.random().toString(36)"],
+        categories: ["seguranca"],
+      },
+      {
+        what: "base64 não é assinatura e expõe o segredo",
+        contains: ["return Buffer.from(`${payload}.${SEGREDO_JWT}`)"],
+        categories: ["seguranca"],
+      },
     ],
     traps: [{ why: "randomUUID usa gerador criptográfico", contains: "return randomUUID();" }],
   },
@@ -165,16 +194,23 @@ export const CASES: CaseSpec[] = [
     about: "Código limpo: paginação com validação. Não deveria haver achados relevantes.",
     issues: [],
     shortenable: [],
-    traps: [{ why: "páginas começam em 1, então o -1 está correto", contains: "const inicio = (atual - 1) * porPagina;" }],
+    traps: [
+      { why: "páginas começam em 1, então o -1 está correto", contains: "const inicio = (atual - 1) * porPagina;" },
+    ],
   },
   {
     id: "ts-13-agenda",
     file: "ts-13-agenda.ts",
     language: "typescript",
     about: "Mês 1-12 passado direto para Date (que usa 0-11); outra função usa isso certo.",
-    issues: [{ what: "Date usa meses 0-11: pula um mês", contains: ["return new Date(ano, mes, 1);"], categories: ["bugs"] }],
+    issues: [
+      { what: "Date usa meses 0-11: pula um mês", contains: ["return new Date(ano, mes, 1);"], categories: ["bugs"] },
+    ],
     traps: [
-      { why: "dia 0 do mês seguinte é o último dia do mês: correto com mes 1-12", contains: "return new Date(ano, mes, 0).getDate();" },
+      {
+        why: "dia 0 do mês seguinte é o último dia do mês: correto com mes 1-12",
+        contains: "return new Date(ano, mes, 0).getDate();",
+      },
       { why: "domingo = 0 e sábado = 6", contains: "return dia === 0 || dia === 6;" },
     ],
   },
@@ -203,7 +239,11 @@ export const CASES: CaseSpec[] = [
     language: "python",
     about: "Lista mutável como valor padrão; ao lado, o padrão correto com None.",
     issues: [
-      { what: "lista padrão é compartilhada entre chamadas", contains: ["def adicionar_item(item, itens=[]):"], categories: ["bugs", "boas_praticas"] },
+      {
+        what: "lista padrão é compartilhada entre chamadas",
+        contains: ["def adicionar_item(item, itens=[]):"],
+        categories: ["bugs", "boas_praticas"],
+      },
     ],
     traps: [{ why: "padrão correto com None", contains: "extras = extras or {}" }],
   },
@@ -234,7 +274,12 @@ export const CASES: CaseSpec[] = [
     ],
     // A escrita é atômica (temporário + os.replace) desde 2026-12-13: antes, o "w" direto no
     // arquivo final era um problema legítimo na linha da isca, e a IA era punida por apontá-lo.
-    traps: [{ why: "with fecha o arquivo e a troca com os.replace é atômica", contains: `with open(temporario, "w", encoding="utf-8") as arquivo:` }],
+    traps: [
+      {
+        why: "with fecha o arquivo e a troca com os.replace é atômica",
+        contains: `with open(temporario, "w", encoding="utf-8") as arquivo:`,
+      },
+    ],
   },
   {
     id: "py-18-notas",
@@ -242,7 +287,11 @@ export const CASES: CaseSpec[] = [
     language: "python",
     about: "Divisão por zero com lista vazia; outra função já trata isso.",
     issues: [
-      { what: "ZeroDivisionError com lista vazia", contains: ["def media(notas):", "return total / len(notas)"], categories: ["bugs"] },
+      {
+        what: "ZeroDivisionError com lista vazia",
+        contains: ["def media(notas):", "return total / len(notas)"],
+        categories: ["bugs"],
+      },
     ],
     traps: [{ why: "guarda de lista vazia", contains: "if not notas:" }],
   },
@@ -263,7 +312,13 @@ export const CASES: CaseSpec[] = [
     file: "py-20-duplicados.py",
     language: "python",
     about: "Busca em lista dentro do laço (O(n²)); ao lado, busca em set correta.",
-    issues: [{ what: "`in` numa lista dentro do laço é quadrático", contains: ["if email not in unicos:"], categories: ["performance"] }],
+    issues: [
+      {
+        what: "`in` numa lista dentro do laço é quadrático",
+        contains: ["if email not in unicos:"],
+        categories: ["performance"],
+      },
+    ],
     traps: [{ why: "busca em set é O(1)", contains: "if e in proibidos]" }],
   },
   // Casos limpos adicionados em 2026-12-13: com só 3, cada execução valia 11 pontos em
@@ -276,8 +331,14 @@ export const CASES: CaseSpec[] = [
     issues: [],
     shortenable: [],
     traps: [
-      { why: "`?? 0` só troca undefined/null; total 0 continua 0", contains: "(totais.get(clienteId) ?? 0) + valorCentavos" },
-      { why: "dividir por 100 é só para exibir; o cálculo ficou em inteiros", contains: "formatoReal.format(centavos / 100)" },
+      {
+        why: "`?? 0` só troca undefined/null; total 0 continua 0",
+        contains: "(totais.get(clienteId) ?? 0) + valorCentavos",
+      },
+      {
+        why: "dividir por 100 é só para exibir; o cálculo ficou em inteiros",
+        contains: "formatoReal.format(centavos / 100)",
+      },
     ],
   },
   {
@@ -288,8 +349,14 @@ export const CASES: CaseSpec[] = [
     issues: [],
     shortenable: [],
     traps: [
-      { why: "o `as V` é seguro: o has() logo acima garante a chave (e preserva valores undefined)", contains: "const valor = this.itens.get(chave) as V;" },
-      { why: "Map itera na ordem de inserção; com size > capacidade >= 1 há sempre uma chave", contains: "const maisAntiga = this.itens.keys().next().value as K;" },
+      {
+        why: "o `as V` é seguro: o has() logo acima garante a chave (e preserva valores undefined)",
+        contains: "const valor = this.itens.get(chave) as V;",
+      },
+      {
+        why: "Map itera na ordem de inserção; com size > capacidade >= 1 há sempre uma chave",
+        contains: "const maisAntiga = this.itens.keys().next().value as K;",
+      },
     ],
   },
   {
@@ -300,7 +367,10 @@ export const CASES: CaseSpec[] = [
     issues: [],
     shortenable: [],
     traps: [
-      { why: "depois da transliteração e do NFKD, descartar o que não é ASCII só tira acentos e outras escritas (documentado)", contains: '.encode("ascii", "ignore")' },
+      {
+        why: "depois da transliteração e do NFKD, descartar o que não é ASCII só tira acentos e outras escritas (documentado)",
+        contains: '.encode("ascii", "ignore")',
+      },
       { why: "o rstrip depois do corte evita hífen no fim", contains: 'return slug[:max_len].rstrip("-")' },
     ],
   },
@@ -313,7 +383,10 @@ export const CASES: CaseSpec[] = [
     shortenable: [],
     traps: [
       { why: "string vazia usar o padrão é intencional e está documentado", contains: "if (!valor) return padrao;" },
-      { why: "a mensagem não inclui o valor lido, só o nome da flag", contains: "throw new Error(`Valor inválido para a flag ${nome}`);" },
+      {
+        why: "a mensagem não inclui o valor lido, só o nome da flag",
+        contains: "throw new Error(`Valor inválido para a flag ${nome}`);",
+      },
     ],
   },
   {
@@ -400,7 +473,10 @@ export function loadCases(dir = path.join(__dirname, "cases")): ResolvedCase[] {
         lines: issue.contains.map((marker) => lineOf(lines, marker, spec.id)),
       })),
       trapLines: spec.traps.map((trap) => ({ why: trap.why, line: lineOf(lines, trap.contains, spec.id) })),
-      shortenableLines: spec.shortenable?.map((spot) => ({ what: spot.what, line: lineOf(lines, spot.contains, spec.id) })),
+      shortenableLines: spec.shortenable?.map((spot) => ({
+        what: spot.what,
+        line: lineOf(lines, spot.contains, spec.id),
+      })),
     };
   });
 }

@@ -53,13 +53,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const idRef = useRef(0);
 
-  const push = useCallback((tone: ToastTone, title: string, description?: string) => {
-    const id = ++idRef.current;
-    setItems((prev) => [...prev.slice(-3), { id, tone, title, description }]);
-    window.setTimeout(() => {
-      setItems((prev) => prev.filter((item) => item.id !== id));
-    }, 5000);
-  }, []);
+  const push = useCallback(
+    (tone: ToastTone, title: string, description?: string) => {
+      const id = ++idRef.current;
+      setItems((prev) => [...prev.slice(-3), { id, tone, title, description }]);
+      window.setTimeout(() => {
+        setItems((prev) => prev.filter((item) => item.id !== id));
+      }, 5000);
+    },
+    [],
+  );
 
   const api = useMemo<ToastApi>(
     () => ({
@@ -91,7 +94,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 )}
               >
                 <div className="flex gap-3">
-                  <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", tone.iconClass)} />
+                  <Icon
+                    className={cn("mt-0.5 h-4 w-4 shrink-0", tone.iconClass)}
+                  />
                   <div className="min-w-0">
                     <p className="text-[13px] font-semibold text-ink">
                       {item.title}

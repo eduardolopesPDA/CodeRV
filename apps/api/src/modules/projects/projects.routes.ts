@@ -28,14 +28,17 @@ const projectInputSchema = z.object({
   description: z.string().nullish(),
   context: z
     .string()
-    .max(PROJECT_CONTEXT_MAX_CHARS, `O contexto pode ter até ${PROJECT_CONTEXT_MAX_CHARS.toLocaleString("pt-BR")} caracteres.`)
+    .max(
+      PROJECT_CONTEXT_MAX_CHARS,
+      `O contexto pode ter até ${PROJECT_CONTEXT_MAX_CHARS.toLocaleString("pt-BR")} caracteres.`
+    )
     .nullish(),
 });
 
 projectsRouter.post("/", async (req: AuthenticatedRequest, res) => {
   const parsed = projectInputSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
+    return res.status(400).json({ error: z.flattenError(parsed.error) });
   }
 
   const project = await createProject(req.userId!, parsed.data);
@@ -61,7 +64,7 @@ projectsRouter.patch("/:id", async (req: AuthenticatedRequest, res) => {
 
   const parsed = projectUpdateSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
+    return res.status(400).json({ error: z.flattenError(parsed.error) });
   }
 
   const updated = await updateProject(req.params.id, parsed.data);
@@ -82,7 +85,10 @@ const projectFileSchema = z.object({
   content: z
     .string()
     .min(1, "O arquivo está vazio.")
-    .max(PROJECT_FILE_MAX_CHARS, `Cada arquivo pode ter até ${PROJECT_FILE_MAX_CHARS.toLocaleString("pt-BR")} caracteres.`),
+    .max(
+      PROJECT_FILE_MAX_CHARS,
+      `Cada arquivo pode ter até ${PROJECT_FILE_MAX_CHARS.toLocaleString("pt-BR")} caracteres.`
+    ),
 });
 
 projectsRouter.put("/:id/files", async (req: AuthenticatedRequest, res) => {
@@ -93,7 +99,7 @@ projectsRouter.put("/:id/files", async (req: AuthenticatedRequest, res) => {
 
   const parsed = projectFileSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
+    return res.status(400).json({ error: z.flattenError(parsed.error) });
   }
 
   try {

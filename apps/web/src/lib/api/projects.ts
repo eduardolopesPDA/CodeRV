@@ -18,7 +18,10 @@ export const projectsApi = {
 
   /** Cria o arquivo ou substitui o conteúdo de um caminho que já existe. */
   saveFile: (id: string, file: Pick<ProjectFile, "path" | "content">) =>
-    apiFetch<ProjectFile>(`/projects/${id}/files`, { method: "PUT", body: file }),
+    apiFetch<ProjectFile>(`/projects/${id}/files`, {
+      method: "PUT",
+      body: file,
+    }),
 
   deleteFile: (id: string, fileId: string) =>
     apiFetch<void>(`/projects/${id}/files/${fileId}`, { method: "DELETE" }),

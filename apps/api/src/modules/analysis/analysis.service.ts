@@ -39,10 +39,7 @@ export async function reviewCode(
     try {
       staticFindings = await analyzer.analyze(input.code);
     } catch (err) {
-      console.error(
-        `Analisador estático para "${input.language}" falhou, prosseguindo sem findings estáticos:`,
-        err
-      );
+      console.error(`Analisador estático para "${input.language}" falhou, prosseguindo sem findings estáticos:`, err);
       staticFindings = [];
     }
   }
@@ -131,13 +128,11 @@ export async function createAnalysis(projectId: string, input: CreateAnalysisInp
   return withCategoriesWithNoFindings(analysis);
 }
 
-function withCategoriesWithNoFindings<
-  T extends { categories: string[]; findings: { category: string }[] }
->(analysis: T) {
+function withCategoriesWithNoFindings<T extends { categories: string[]; findings: { category: string }[] }>(
+  analysis: T
+) {
   const categoriesWithFindings = new Set(analysis.findings.map((finding) => finding.category));
-  const categoriesWithNoFindings = analysis.categories.filter(
-    (category) => !categoriesWithFindings.has(category)
-  );
+  const categoriesWithNoFindings = analysis.categories.filter((category) => !categoriesWithFindings.has(category));
   return { ...analysis, categoriesWithNoFindings };
 }
 

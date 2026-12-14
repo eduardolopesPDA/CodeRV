@@ -14,7 +14,12 @@ export interface RejectedFinding {
 
 // O snippet deve ser uma linha; se vier com várias, vale a primeira não vazia.
 function snippetLine(snippet: string | null): string | null {
-  return snippet?.split("\n").map((line) => line.trim()).find(Boolean) ?? null;
+  return (
+    snippet
+      ?.split("\n")
+      .map((line) => line.trim())
+      .find(Boolean) ?? null
+  );
 }
 
 export function anchorFindings(

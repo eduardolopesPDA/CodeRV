@@ -10,10 +10,12 @@ const CODE_MESSAGES: Record<string, string> = {
   AI_NOT_CONFIGURED: "A IA não está configurada neste ambiente.",
   AI_REFUSED: "A IA não conseguiu revisar este código. Tente outro trecho.",
   AI_TRUNCATED: "A resposta da IA ficou longa demais. Tente um trecho menor.",
-  AI_PROVIDER_UNAVAILABLE: "O provedor de IA está instável agora. Tente de novo em instantes.",
+  AI_PROVIDER_UNAVAILABLE:
+    "O provedor de IA está instável agora. Tente de novo em instantes.",
   PROJECT_FILES_LIMIT:
     "Limite de arquivos-chave atingido: até 5 arquivos e 40 mil caracteres somados.",
-  AI_GLOBAL_LIMIT: "O CodeRV atingiu o limite de análises desta hora. Tente mais tarde.",
+  AI_GLOBAL_LIMIT:
+    "O CodeRV atingiu o limite de análises desta hora. Tente mais tarde.",
   TOO_MANY_AI_REQUESTS:
     "Você atingiu o limite de análises com IA neste período.",
   INTERNAL_SERVER_ERROR: "Algo deu errado do nosso lado. Tente novamente.",

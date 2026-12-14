@@ -6,9 +6,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Menu, MenuItem } from "@/components/ui/Menu";
 import { Logo } from "./Logo";
 
-const NAV_ITEMS = [
-  { to: "/projects", label: "Projetos", icon: FolderGit2 },
-];
+const NAV_ITEMS = [{ to: "/projects", label: "Projetos", icon: FolderGit2 }];
 
 interface SidebarProps {
   open: boolean;
@@ -32,7 +30,10 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         </button>
       </div>
 
-      <nav className="flex-1 space-y-1 px-3 py-2" aria-label="Navegação principal">
+      <nav
+        className="flex-1 space-y-1 px-3 py-2"
+        aria-label="Navegação principal"
+      >
         {NAV_ITEMS.map((item) => (
           <NavLink
             key={item.to}

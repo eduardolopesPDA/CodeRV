@@ -1,0 +1,62 @@
+# Eval da revisão, só manual (docs/specs/esteira-ci.md, §6). Gasta créditos da Anthropic:
+# cerca de US$ 0,07 por rodada completa (28 casos x 3 repetições).
+name: Eval da revisão
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "Nome da variante, no formato vN (ex.: v8)"
+        required: true
+      reps:
+        description: "Repetições por caso"
+        required: true
+        default: "3"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    name: eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Ruff (para os casos Python terem análise estática, como na máquina local)
+        run: pipx install ruff
+      - run: npm ci
+      - run: npx prisma generate
+        working-directory: apps/api
+      # As entradas do formulário passam por variáveis de ambiente e são validadas antes de
+      # chegar ao shell. Nunca usa --approve-harness: se o harness mudou sem aprovação
+      # registrada no _state.json, o runner recusa rodar.
+      - name: Rodar o eval
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          VARIANT: ${{ inputs.variant }}
+          REPS: ${{ inputs.reps }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Crie o segredo ANTHROPIC_API_KEY em Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          [[ "$VARIANT" =~ ^v[0-9]+$ ]] || { echo "::error::variant precisa ser vN (ex.: v8)"; exit 1; }
+          [[ "$REPS" =~ ^[1-9][0-9]?$ ]] || { echo "::error::reps precisa ser um número de 1 a 99"; exit 1; }
+          npx tsx apps/api/eval/run-eval.mjs --flow .claude/hillclimb/review --variant "$VARIANT" \
+            --model claude-haiku-5-5 --reps "$REPS" --timeout-s 120
+      - name: Guardar o resultado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-${{ inputs.variant }}
+          path: .claude/hillclimb/review/${{ inputs.variant }}/
+          if-no-files-found: warn

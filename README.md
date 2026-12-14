@@ -33,6 +33,16 @@ npm run dev:web    # front na porta 5173
 
 O frontend lê `VITE_API_URL` (opcional); sem ela, assume `http://localhost:3333`.
 
+Validação (o mesmo que o CI roda em cada PR):
+
+```bash
+npm run lint           # ESLint
+npm run format:check   # Prettier (npm run format corrige)
+npm test               # Vitest nos dois apps
+```
+
+Os testes de integração da API precisam de um banco só deles (`TEST_DATABASE_URL`, ver `apps/api/.env.example`); sem ele, são pulados. Para a análise estática de Python, instale o [Ruff](https://docs.astral.sh/ruff/) (`pipx install ruff`).
+
 Comandos do `apps/web`:
 
 ```bash

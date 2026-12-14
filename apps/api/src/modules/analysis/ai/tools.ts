@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { z } from "zod/v4";
+import { z } from "zod";
 import { summarizeProjectHistory } from "../project-history";
 import { checkPackage } from "./osv";
 import { CheckedLanguage, typeCheck } from "./type-check";
@@ -103,7 +103,11 @@ const checkPackageTool: ReviewTool = {
     input_schema: {
       type: "object",
       properties: {
-        ecosystem: { type: "string", enum: ["npm", "PyPI"], description: "npm para JavaScript/TypeScript, PyPI para Python." },
+        ecosystem: {
+          type: "string",
+          enum: ["npm", "PyPI"],
+          description: "npm para JavaScript/TypeScript, PyPI para Python.",
+        },
         name: { type: "string", description: "Nome do pacote, como aparece no gerenciador." },
         version: { type: "string", description: "Versão exata, ex.: 4.17.1." },
       },
@@ -158,7 +162,10 @@ export function toolsFor(ctx: ToolContext): ReviewTool[] {
 }
 
 // Erro de ferramenta vira tool_result com is_error: a IA lê o erro e segue; a análise não cai.
-export async function runTool(block: Anthropic.ToolUseBlock, ctx: ToolContext): Promise<Anthropic.ToolResultBlockParam> {
+export async function runTool(
+  block: Anthropic.ToolUseBlock,
+  ctx: ToolContext
+): Promise<Anthropic.ToolResultBlockParam> {
   try {
     const tool = toolsFor(ctx).find((candidate) => candidate.definition.name === block.name);
     if (!tool) throw new Error(`ferramenta desconhecida: ${block.name}`);

@@ -52,7 +52,10 @@ const median = (xs: number[]) => {
 };
 
 // t de Student bicaudal 95% (gl 1..30); acima disso, 1,96. Com 8 casos limpos o 1,96 estreitaria demais o IC.
-const T95 = [12.71, 4.3, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.2, 2.18, 2.16, 2.14, 2.13, 2.12, 2.11, 2.1, 2.09, 2.09, 2.08, 2.07, 2.07, 2.06, 2.06, 2.06, 2.05, 2.05, 2.05, 2.04];
+const T95 = [
+  12.71, 4.3, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.2, 2.18, 2.16, 2.14, 2.13, 2.12, 2.11, 2.1, 2.09, 2.09,
+  2.08, 2.07, 2.07, 2.06, 2.06, 2.06, 2.05, 2.05, 2.05, 2.04,
+];
 const t95 = (df: number) => (df >= 1 && df <= T95.length ? T95[df - 1] : 1.96);
 
 function perCase(rows: Row[], metric: string): Map<string, number> {
@@ -90,13 +93,19 @@ function compare(baseName: string, variantName: string): boolean {
     const meanA = mean(common.map((key) => a.get(key)!));
     const meanB = mean(common.map((key) => b.get(key)!));
     console.log(
-      `${id.padEnd(12)} ${pct(meanA).padStart(6)} ${pct(meanB).padStart(10)}   ${(d >= 0 ? "+" : "") + (d * 100).toFixed(1)} ±${(half * 100).toFixed(1)} pts`.padEnd(62) +
-        `n=${common.length}${flag}`
+      `${id.padEnd(12)} ${pct(meanA).padStart(6)} ${pct(meanB).padStart(10)}   ${(d >= 0 ? "+" : "") + (d * 100).toFixed(1)} ±${(half * 100).toFixed(1)} pts`.padEnd(
+        62
+      ) + `n=${common.length}${flag}`
     );
   }
 
-  for (const [name, rows] of [[baseName, base], [variantName, variant]] as const) {
-    const costs = rows.map((row) => estimateCostUsd(row.model, row.usage as never)).filter((c): c is number => c !== null);
+  for (const [name, rows] of [
+    [baseName, base],
+    [variantName, variant],
+  ] as const) {
+    const costs = rows
+      .map((row) => estimateCostUsd(row.model, row.usage as never))
+      .filter((c): c is number => c !== null);
     console.log(
       `${name}: custo mediano US$ ${median(costs).toFixed(5)} | latência mediana ${median(rows.map((r) => r.latency_s)).toFixed(1)}s` +
         ` | achados IA ${rows.reduce((s, r) => s + (r.ai_findings ?? 0), 0)} | ferramentas ${rows.reduce((s, r) => s + (r.tool_calls ?? 0), 0)}`
@@ -122,6 +131,9 @@ if (names.length < 2) {
   process.exit(2);
 }
 const variantName = names[names.length - 1];
-const regressed = names.slice(0, -1).map((base) => compare(base, variantName)).some(Boolean);
+const regressed = names
+  .slice(0, -1)
+  .map((base) => compare(base, variantName))
+  .some(Boolean);
 console.log(regressed ? `\n${variantName}: REGRESSÃO — não entra.` : `\n${variantName}: sem regressão.`);
 process.exitCode = regressed ? 1 : 0;

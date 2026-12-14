@@ -115,7 +115,10 @@ export function ProjectsPage() {
         onClose={() => setCreateOpen(false)}
         onCreated={() => {
           setCreateOpen(false);
-          toast.success("Projeto criado", "Agora é só colar o código e analisar.");
+          toast.success(
+            "Projeto criado",
+            "Agora é só colar o código e analisar.",
+          );
         }}
       />
     </div>
@@ -223,7 +226,6 @@ function CreateProjectDialog({
             />
           )}
         </Field>
-
 
         <Field label="Descrição" hint="Opcional — o que este projeto faz.">
           {({ id }) => (

@@ -62,8 +62,9 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
           <div>
             <h2 className="text-[15px] font-semibold text-ink">Resultados</h2>
             <p className="mt-1 text-[11px] text-subtle">
-              {DEPTH_LABELS[analysis.depth]} · {formatRelative(analysis.createdAt)}{" "}
-              · {plural(analysis.findings.length, "achado", "achados")}
+              {DEPTH_LABELS[analysis.depth]} ·{" "}
+              {formatRelative(analysis.createdAt)} ·{" "}
+              {plural(analysis.findings.length, "achado", "achados")}
             </p>
           </div>
 
@@ -92,14 +93,16 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
           </div>
         </div>
 
-        <AnalysisStats durationMs={analysis.durationMs} aiUsage={analysis.aiUsage} />
+        <AnalysisStats
+          durationMs={analysis.durationMs}
+          aiUsage={analysis.aiUsage}
+        />
 
         {analysis.categoriesWithNoFindings.length > 0 ? (
           <div className="mt-4 flex items-start gap-2.5 rounded-field border border-positive-line bg-positive-soft px-3 py-2.5">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-positive" />
             <p className="text-[13px] leading-relaxed text-positive">
-              Nada encontrado em{" "}
-              {analysis.categoriesWithNoFindings.join(", ")}.
+              Nada encontrado em {analysis.categoriesWithNoFindings.join(", ")}.
             </p>
           </div>
         ) : null}
@@ -175,7 +178,10 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
         </ul>
       )}
 
-      <ShorteningsSection shortenings={analysis.shortenings} language={analysis.language} />
+      <ShorteningsSection
+        shortenings={analysis.shortenings}
+        language={analysis.language}
+      />
     </div>
   );
 }
@@ -204,7 +210,10 @@ function FilterChip({
       )}
     >
       {dotClass ? (
-        <span className={cn("h-1.5 w-1.5 rounded-full", dotClass)} aria-hidden />
+        <span
+          className={cn("h-1.5 w-1.5 rounded-full", dotClass)}
+          aria-hidden
+        />
       ) : null}
       {children}
     </button>

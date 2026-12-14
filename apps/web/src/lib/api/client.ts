@@ -73,10 +73,7 @@ export async function apiFetch<T>(
     const payload = (await response.json().catch(() => null)) as T | null;
 
     if (!response.ok) {
-      const error = new ApiError(
-        response.status,
-        payload as ApiErrorPayload,
-      );
+      const error = new ApiError(response.status, payload as ApiErrorPayload);
       if (response.status === 401 && !path.startsWith("/auth")) {
         window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
       }

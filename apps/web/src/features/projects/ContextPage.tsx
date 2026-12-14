@@ -38,9 +38,9 @@ export function ContextPage() {
       <FilesSection projectId={project.id} />
 
       <p className="flex items-start gap-2 text-[11px] leading-relaxed text-subtle">
-        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        A descrição e os arquivos-chave são enviados à API da {AI_PROVIDER_NAME}{" "}
-        junto com cada análise deste projeto.
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />A descrição e os
+        arquivos-chave são enviados à API da {AI_PROVIDER_NAME} junto com cada
+        análise deste projeto.
       </p>
     </div>
   );
@@ -84,12 +84,15 @@ function DescriptionSection({ project }: { project: Project }) {
       <div>
         <h2 className="text-[15px] font-semibold text-ink">Descrição</h2>
         <p className="mt-1 text-[13px] text-muted">
-          Objetivo do sistema, stack, convenções da equipe, o que mais ajudar
-          a revisar o código.
+          Objetivo do sistema, stack, convenções da equipe, o que mais ajudar a
+          revisar o código.
         </p>
       </div>
 
-      <Field label="Descrição do projeto" hint="Exemplo: valores em centavos, nunca float; queries sempre parametrizadas.">
+      <Field
+        label="Descrição do projeto"
+        hint="Exemplo: valores em centavos, nunca float; queries sempre parametrizadas."
+      >
         {({ id, describedBy }) => (
           <Textarea
             id={id}
@@ -130,7 +133,9 @@ function FilesSection({ projectId }: { projectId: string }) {
   });
 
   const refreshFiles = () =>
-    queryClient.invalidateQueries({ queryKey: queryKeys.projectFiles(projectId) });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.projectFiles(projectId),
+    });
 
   const saveMutation = useMutation({
     mutationFn: () =>
@@ -142,17 +147,24 @@ function FilesSection({ projectId }: { projectId: string }) {
       toast.success("Arquivo salvo", file.path);
     },
     onError: (error) =>
-      toast.error("Não foi possível salvar o arquivo", getApiErrorMessage(error)),
+      toast.error(
+        "Não foi possível salvar o arquivo",
+        getApiErrorMessage(error),
+      ),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (file: ProjectFile) => projectsApi.deleteFile(projectId, file.id),
+    mutationFn: (file: ProjectFile) =>
+      projectsApi.deleteFile(projectId, file.id),
     onSuccess: (_, file) => {
       void refreshFiles();
       toast.info("Arquivo removido", file.path);
     },
     onError: (error) =>
-      toast.error("Não foi possível remover o arquivo", getApiErrorMessage(error)),
+      toast.error(
+        "Não foi possível remover o arquivo",
+        getApiErrorMessage(error),
+      ),
   });
 
   async function handleOpenFile(file: File) {
@@ -221,7 +233,10 @@ function FilesSection({ projectId }: { projectId: string }) {
                 size="sm"
                 variant="ghost"
                 aria-label={`Remover ${file.path}`}
-                loading={deleteMutation.isPending && deleteMutation.variables?.id === file.id}
+                loading={
+                  deleteMutation.isPending &&
+                  deleteMutation.variables?.id === file.id
+                }
                 onClick={() => deleteMutation.mutate(file)}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -249,7 +264,10 @@ function FilesSection({ projectId }: { projectId: string }) {
               />
             )}
           </Field>
-          <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+          <Button
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+          >
             <FolderOpen className="h-4 w-4" />
             Abrir arquivo
           </Button>

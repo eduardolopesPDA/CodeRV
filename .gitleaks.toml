@@ -1,0 +1,7 @@
+# Varredura de segredos do CI (gitleaks): regras padrão, mais uma exceção.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Casos do eval: código de exemplo com problemas de segurança plantados de propósito (ex.: segredo JWT fixo)"
+paths = ['''^apps/api/eval/cases/''']
