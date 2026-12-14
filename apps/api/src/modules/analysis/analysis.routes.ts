@@ -74,7 +74,7 @@ const createAnalysisSchema = z.object({
     .max(MAX_CODE_LENGTH, `O código não pode ultrapassar ${MAX_CODE_LENGTH} caracteres por análise`),
   language: z.enum(SUPPORTED_LANGUAGES),
   depth: z.enum(["RAPIDA", "PADRAO", "DETALHADA"]),
-  categories: z.array(categorySchema).min(1),
+  categories: z.array(categorySchema).min(1, "Escolha pelo menos uma categoria"),
   shortenings: z.boolean().default(true),
   nextSteps: z.boolean().default(true),
 });

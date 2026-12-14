@@ -55,7 +55,9 @@ export function AnalysisConfigPanel({
   codeLength,
 }: AnalysisConfigPanelProps) {
   const overLimit = codeLength > MAX_CODE_LENGTH;
-  const blocked = overLimit || codeLength === 0 || isAnalyzing;
+  // Sem categoria a API recusa a análise; bloquear aqui evita o erro e explica o porquê.
+  const noCategory = categories.length === 0;
+  const blocked = overLimit || codeLength === 0 || noCategory || isAnalyzing;
 
   function toggleCategory(category: AnalysisCategory) {
     onCategoriesChange(
@@ -147,6 +149,12 @@ export function AnalysisConfigPanel({
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-subtle" />O código é
           enviado à API da {AI_PROVIDER_NAME} para a análise.
         </p>
+
+        {noCategory ? (
+          <p className="text-[11px] font-medium text-sev-alta">
+            Escolha pelo menos uma categoria para analisar.
+          </p>
+        ) : null}
 
         {overLimit ? (
           <p className="text-[11px] font-medium text-sev-alta">
