@@ -13,7 +13,14 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+  // Porta fixa: a API só aceita as origens de WEB_ORIGIN (CORS). Se a porta estiver ocupada, o
+  // Vite falha em vez de subir em outra porta que a API recusaria.
   server: {
     port: 5173,
+    strictPort: true,
+  },
+  preview: {
+    port: 4173,
+    strictPort: true,
   },
 });
