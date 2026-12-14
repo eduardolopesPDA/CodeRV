@@ -1,0 +1,10 @@
+{
+  "printWidth": 120,
+  "trailingComma": "es5",
+  "overrides": [
+    {
+      "files": "apps/web/**",
+      "options": { "printWidth": 80, "trailingComma": "all" }
+    }
+  ]
+}

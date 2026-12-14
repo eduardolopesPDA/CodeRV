@@ -1,0 +1,17 @@
+node_modules/
+dist/
+package-lock.json
+*.tsbuildinfo
+
+# Texto escrito à mão (specs, notas, README): formatar mudaria a prosa e as tabelas.
+*.md
+
+# Casos do eval: as linhas das iscas e dos problemas plantados dependem da formatação exata.
+apps/api/eval/cases/
+
+# Esqueleto do runner do eval, vindo pronto: fica como veio, para comparar com a versão original.
+apps/api/eval/run-eval.mjs
+
+# Gerados ou registrados: migrações do Prisma e resultados do eval.
+apps/api/prisma/migrations/
+.claude/
