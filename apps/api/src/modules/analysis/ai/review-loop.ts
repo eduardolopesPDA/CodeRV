@@ -10,7 +10,7 @@ import {
   TokenUsage,
 } from "./llm-client";
 import { estimateCostUsd } from "./pricing";
-import { AI_OUTPUT_FORMAT, aiAnalysisResponseSchema, AiFinding } from "./schema";
+import { AI_OUTPUT_FORMAT, AiAnalysisResponse, aiAnalysisResponseSchema, AiShortening } from "./schema";
 import { runTool, ToolContext, toolsFor } from "./tools";
 
 // Loop de revisão (docs/specs/coderv-com-claude.md, §6.3): a IA chama as ferramentas
@@ -32,6 +32,8 @@ export interface ReviewLoopResult {
   findings: AnchoredFinding[];
   // Achados descartados por não ancorarem no código, mesmo depois da correção.
   dropped: number;
+  // Encurtações como a IA mandou; a validação (ai/shortenings.ts) fica com quem chama.
+  shortenings: AiShortening[];
   model: string;
   rounds: number;
   toolCalls: Record<string, number>;
@@ -51,7 +53,7 @@ function addUsage(total: TokenUsage, usage: Anthropic.Usage): TokenUsage {
   };
 }
 
-function parseFindings(text: string): AiFinding[] {
+function parseResponse(text: string): AiAnalysisResponse {
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -62,7 +64,7 @@ function parseFindings(text: string): AiFinding[] {
   if (!result.success) {
     throw new Error(`Resposta da LLM não corresponde ao formato esperado: ${result.error.message}`);
   }
-  return result.data.findings;
+  return result.data;
 }
 
 function correctionMessage(rejected: RejectedFinding[]): string {
@@ -132,7 +134,8 @@ export async function runReviewLoop(input: ReviewLoopInput): Promise<ReviewLoopR
 
     // "Recorrente" sem ter olhado o histórico é palpite: vira false (§7.2).
     const consultedHistory = Boolean(toolCalls.project_history);
-    const findings = parseFindings(text).map((finding) => ({ ...finding, recurring: finding.recurring && consultedHistory }));
+    const parsed = parseResponse(text);
+    const findings = parsed.findings.map((finding) => ({ ...finding, recurring: finding.recurring && consultedHistory }));
     const { accepted, rejected } = anchorFindings(input.code, findings);
     if (rejected.length > 0 && !correctionSent && !lastRound) {
       correctionSent = true;
@@ -143,6 +146,7 @@ export async function runReviewLoop(input: ReviewLoopInput): Promise<ReviewLoopR
     return {
       findings: accepted,
       dropped: rejected.length,
+      shortenings: parsed.shortenings,
       model,
       rounds: round,
       toolCalls,

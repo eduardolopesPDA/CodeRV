@@ -1,7 +1,6 @@
 import { prisma } from "../../infra/prisma/client";
-import { runAiAnalysis } from "./ai/ai-analyzer";
+import { AiAnalysisResult, runAiAnalysis } from "./ai/ai-analyzer";
 import type { ProjectContext } from "./ai/prompt";
-import type { ReviewLoopResult } from "./ai/review-loop";
 import type { ToolContext } from "./ai/tools";
 import { getAnalyzerForLanguage } from "./analyzers";
 import type { StaticFinding } from "./analyzers/analyzer.interface";
@@ -24,13 +23,15 @@ export interface CreateAnalysisInput {
   categories: string[];
   projectContext?: ProjectContext;
   history?: ToolContext["history"];
+  // Pedir encurtações à IA (padrão: sim).
+  shortenings?: boolean;
 }
 
 // Pipeline de revisão sem persistência (linter + IA + deduplicação).
 // Usado por createAnalysis e pelo eval (apps/api/eval), para que ambos rodem o mesmo código.
 export async function reviewCode(
   input: CreateAnalysisInput
-): Promise<{ findings: ReviewFinding[]; ai: ReviewLoopResult; durationMs: number }> {
+): Promise<{ findings: ReviewFinding[]; ai: AiAnalysisResult; durationMs: number }> {
   const startedAt = Date.now();
   const analyzer = getAnalyzerForLanguage(input.language);
   let staticFindings: StaticFinding[] = [];

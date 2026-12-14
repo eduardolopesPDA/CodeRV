@@ -14,11 +14,24 @@ export const aiFindingSchema = z.object({
   recurring: z.boolean(),
 });
 
+// Trecho que pode ficar mais curto sem mudar o comportamento; validado em ai/shortenings.ts.
+export const aiShorteningSchema = z.object({
+  title: z.string(),
+  // Por que fica menor e por que o comportamento é o mesmo.
+  explanation: z.string(),
+  // Trecho exato do código (uma ou mais linhas) e a versão menor.
+  before: z.string(),
+  after: z.string(),
+});
+
 export const aiAnalysisResponseSchema = z.object({
   findings: z.array(aiFindingSchema),
+  shortenings: z.array(aiShorteningSchema),
 });
 
 export type AiFinding = z.infer<typeof aiFindingSchema>;
+export type AiShortening = z.infer<typeof aiShorteningSchema>;
+export type AiAnalysisResponse = z.infer<typeof aiAnalysisResponseSchema>;
 
 // Enviado como output_config.format: a API garante que a resposta segue o schema.
 export const AI_OUTPUT_FORMAT = zodOutputFormat(aiAnalysisResponseSchema);
