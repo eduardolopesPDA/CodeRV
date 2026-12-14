@@ -168,6 +168,30 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
   });
 
   describe("Express 5 e limites de uso", () => {
+    it("JSON malformado vira 400 INVALID_JSON, não 500", async () => {
+      const response = await dono
+        .post(`/projects/${projectId}/analyses`)
+        .set("Content-Type", "application/json")
+        .send('{"code": "x",')
+        .expect(400);
+      expect(response.body).toEqual({ error: "INVALID_JSON" });
+    });
+
+    it("corpo acima de 1 MB vira 413 PAYLOAD_TOO_LARGE", async () => {
+      const response = await dono
+        .patch(`/projects/${projectId}`)
+        .send({ context: "x".repeat(1_100_000) })
+        .expect(413);
+      expect(response.body).toEqual({ error: "PAYLOAD_TOO_LARGE" });
+    });
+
+    it("aceita os 50 mil caracteres da análise mesmo quando passam de 100 KB em bytes", async () => {
+      await dono
+        .post(`/projects/${projectId}/analyses`)
+        .send({ ...analysisBody, code: "€".repeat(50_000) })
+        .expect(201);
+    });
+
     it("erro inesperado num handler async vira 500 no handler global, sem derrubar a API", async () => {
       vi.mocked(runAiAnalysis).mockRejectedValueOnce(new Error("falha inesperada"));
       const response = await dono.post(`/projects/${projectId}/analyses`).send(analysisBody).expect(500);

@@ -32,14 +32,16 @@ app.use(
       if (!origin || isAllowedOrigin(origin)) {
         callback(null, true);
       } else {
-        callback(new Error("Not allowed by CORS"));
+        callback(Object.assign(new Error("Not allowed by CORS"), { status: 403 }));
       }
     },
     credentials: true,
   })
 );
 app.use(cookieParser());
-app.use(express.json());
+// O padrão do express.json é 100 KB, e 50 mil caracteres de código (o limite da análise) com
+// acentos, CJK ou muitos escapes passam disso: a análise válida era recusada.
+app.use(express.json({ limit: "1mb" }));
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
