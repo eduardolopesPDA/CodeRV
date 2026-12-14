@@ -50,7 +50,7 @@ Monorepo via npm workspaces: `apps/api` (Express + TypeScript) e `apps/web` (Rea
 
 ### Módulos do backend (`apps/api/src/modules/*`)
 
-Cada módulo segue o par `*.routes.ts` + `*.service.ts` (routes cuidam de HTTP/validação com Zod, services concentram a lógica). Módulos: `auth`, `projects`, `analysis`. `app.ts` monta o Express (usado também pelos testes com supertest) e `server.ts` só sobe a porta. Infra transversal fica em `apps/api/src/infra` (`error-handler.ts` — handler global via `express-async-errors`; `prisma/client.ts`).
+Cada módulo segue o par `*.routes.ts` + `*.service.ts` (routes cuidam de HTTP/validação com Zod, services concentram a lógica). Módulos: `auth`, `projects`, `analysis`. `app.ts` monta o Express (usado também pelos testes com supertest) e `server.ts` só sobe a porta. Infra transversal fica em `apps/api/src/infra` (`error-handler.ts` — handler global; o Express 5 já repassa a ele os erros de handlers `async`; `prisma/client.ts`).
 
 - **auth**: registro/login/logout/me. Senha com bcrypt; JWT guardado em **cookie httpOnly** (não em localStorage — foi uma migração deliberada por segurança, não reverter). `GET /auth/me` responde `{ user }`.
 - **projects**: projetos pertencem direto a um usuário (`Project.userId`). Têm `name`, `description` e o contexto enviado à IA: `context` (até 4.000 caracteres, no `PATCH /projects/:id`) e arquivos-chave (`ProjectFile`, em `GET/PUT /projects/:id/files` e `DELETE /projects/:id/files/:fileId`; até 5 arquivos, 15.000 caracteres cada, 40.000 no total, validados no service).
