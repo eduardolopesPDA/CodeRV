@@ -269,9 +269,12 @@ Hoje um pedido criado não pode ser desfeito; um cancelamento com motivo evita a
 
 ### 6.5 Pontos em aberto para o dono
 
-1. O trecho com 2 linhas de contexto antes e depois (§6.2) está bom, ou prefere só a linha do achado?
-2. Fuso fixo em São Paulo, ou o navegador manda o fuso do usuário?
-3. Os critérios de `performance` (§6.2) fazem sentido para você?
+Decididos em 2026-12-14:
+- Trecho com **2 linhas de contexto** antes e depois da linha do achado (§6.2).
+- Data no **fuso fixo de São Paulo** (`America/Sao_Paulo`), sem depender do navegador.
+
+Em aberto:
+- Os critérios de `performance` (§6.2) fazem sentido?
 
 ## 7. Interface
 
