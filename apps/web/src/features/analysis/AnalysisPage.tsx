@@ -15,11 +15,7 @@ import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/query/keys";
 import { formatChars } from "@/lib/format";
 import { LANGUAGES, languageLabel } from "@/lib/labels";
-import {
-  ANALYSIS_CATEGORIES,
-  type AnalysisCategory,
-  type Depth,
-} from "@/lib/api/types";
+import { ANALYSIS_CATEGORIES, DEPTHS, type Depth } from "@/lib/api/types";
 import {
   clearDraft,
   readDraft,
@@ -57,25 +53,34 @@ function calcularTotal(pedidos) {
 }
 `;
 
+// O único lugar que lida com rascunho antigo ou inválido: daqui para frente os tipos valem.
 function loadDraft(projectId: string): DraftState {
-  const saved = readDraft(projectId);
-  const savedLanguage = saved?.language ?? "";
-  const language = LANGUAGES.some((lang) => lang.value === savedLanguage)
-    ? savedLanguage
+  const saved = readDraft(projectId) ?? {};
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const language = LANGUAGES.some((lang) => lang.value === saved.language)
+    ? (saved.language as string)
     : LANGUAGES[0].value;
+  const depth = DEPTHS.includes(saved.depth as Depth)
+    ? (saved.depth as Depth)
+    : "PADRAO";
+  const categories = Array.isArray(saved.categories)
+    ? ANALYSIS_CATEGORIES.filter((category) =>
+        (saved.categories as unknown[]).includes(category),
+      )
+    : [];
 
   return {
-    code: saved?.code ?? "",
+    code: text(saved.code),
     language,
-    depth: (saved?.depth as Depth) ?? "PADRAO",
-    categories:
-      saved?.categories && saved.categories.length > 0
-        ? saved.categories
-        : [...ANALYSIS_CATEGORIES],
-    filePath: saved?.filePath ?? "",
-    shortenings: saved?.shortenings ?? true,
-    nextSteps: saved?.nextSteps ?? true,
-    lastAnalysisId: saved?.lastAnalysisId,
+    depth,
+    categories: categories.length > 0 ? categories : [...ANALYSIS_CATEGORIES],
+    filePath: text(saved.filePath),
+    shortenings: saved.shortenings !== false,
+    nextSteps: saved.nextSteps !== false,
+    lastAnalysisId:
+      typeof saved.lastAnalysisId === "string"
+        ? saved.lastAnalysisId
+        : undefined,
   };
 }
 
@@ -111,18 +116,19 @@ export function AnalysisPage() {
       analysisApi.create(project.id, {
         code: draft.code,
         language: draft.language,
-        depth: draft.depth as Depth,
-        categories: draft.categories as AnalysisCategory[],
-        shortenings: draft.shortenings ?? true,
-        nextSteps: draft.nextSteps ?? true,
+        depth: draft.depth,
+        categories: draft.categories,
+        shortenings: draft.shortenings,
+        nextSteps: draft.nextSteps,
       }),
     // Callbacks do useMutation rodam mesmo se a página já tiver sido desmontada (troca de aba):
     // a última análise vai direto para o rascunho salvo, e não só para o estado da página.
     onSuccess: (analysis) => {
       queryClient.setQueryData(queryKeys.analysis(analysis.id), analysis);
-      const saved = readDraft(project.id);
-      if (saved)
-        writeDraft(project.id, { ...saved, lastAnalysisId: analysis.id });
+      writeDraft(project.id, {
+        ...loadDraft(project.id),
+        lastAnalysisId: analysis.id,
+      });
       setDraft((previous) => ({ ...previous, lastAnalysisId: analysis.id }));
       focusResultsRef.current = true;
       void queryClient.invalidateQueries({
@@ -185,13 +191,13 @@ export function AnalysisPage() {
         <AnalysisConfigPanel
           language={draft.language}
           onLanguageChange={(value) => patchDraft({ language: value })}
-          depth={draft.depth as Depth}
+          depth={draft.depth}
           onDepthChange={(value) => patchDraft({ depth: value })}
-          categories={draft.categories as AnalysisCategory[]}
+          categories={draft.categories}
           onCategoriesChange={(value) => patchDraft({ categories: value })}
-          shortenings={draft.shortenings ?? true}
+          shortenings={draft.shortenings}
           onShorteningsChange={(value) => patchDraft({ shortenings: value })}
-          nextSteps={draft.nextSteps ?? true}
+          nextSteps={draft.nextSteps}
           onNextStepsChange={(value) => patchDraft({ nextSteps: value })}
           onAnalyze={() => createMutation.mutate()}
           isAnalyzing={isAnalyzing}
