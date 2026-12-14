@@ -11,6 +11,9 @@ updates:
       # (como no PR #8) quebra o prisma generate.
       prisma:
         patterns: ["prisma", "@prisma/*"]
+      # react e react-dom precisam da mesma versão (o PR #11 subiu só o react).
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
       menores-e-correcoes:
         update-types: [minor, patch]
     ignore:
