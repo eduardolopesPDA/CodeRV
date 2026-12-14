@@ -1,4 +1,4 @@
-import { Response, Router } from "express";
+import { NextFunction, Response, Router } from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { z } from "zod";
@@ -86,7 +86,10 @@ projectAnalysesRouter.get("/", async (req: AuthenticatedRequest, res) => {
   res.json(await listProjectAnalyses(project.id));
 });
 
-projectAnalysesRouter.post("/", aiCallRateLimiter, globalAiRateLimiter, async (req: AuthenticatedRequest, res) => {
+// Dono e corpo são conferidos antes dos limitadores: requisição inválida ou para projeto alheio
+// não conta na cota. Antes, contava, e 4 contas novas com 15 requisições inválidas cada
+// esgotavam o teto global (60/h) e deixavam todos os usuários sem IA, sem gastar nada.
+async function validateCreateAnalysis(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const project = await getUserProject(req.params.projectId, req.userId!);
   if (!project) return res.status(404).json({ error: "NOT_FOUND" });
 
@@ -94,15 +97,28 @@ projectAnalysesRouter.post("/", aiCallRateLimiter, globalAiRateLimiter, async (r
   if (!parsed.success) {
     return res.status(400).json({ error: z.flattenError(parsed.error) });
   }
+  res.locals.analysisInput = parsed.data;
+  next();
+}
 
-  try {
-    const analysis = await createAnalysis(req.params.projectId, parsed.data);
-    res.status(201).json(analysis);
-  } catch (err) {
-    if (respondToKnownAiError(err, res)) return;
-    throw err;
+projectAnalysesRouter.post(
+  "/",
+  validateCreateAnalysis,
+  aiCallRateLimiter,
+  globalAiRateLimiter,
+  async (req: AuthenticatedRequest, res) => {
+    try {
+      const analysis = await createAnalysis(
+        req.params.projectId,
+        res.locals.analysisInput as z.infer<typeof createAnalysisSchema>
+      );
+      res.status(201).json(analysis);
+    } catch (err) {
+      if (respondToKnownAiError(err, res)) return;
+      throw err;
+    }
   }
-});
+);
 
 export const analysisRouter = Router();
 analysisRouter.use(requireAuth);

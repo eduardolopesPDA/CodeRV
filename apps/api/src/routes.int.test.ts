@@ -186,6 +186,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
       // O limite é por usuário: o dono continua analisando.
       await dono.post(`/projects/${projectId}/analyses`).send(analysisBody).expect(201);
     });
+
+    it("requisições inválidas ou para projeto alheio não gastam a cota", async () => {
+      const curioso = await signUp();
+      const id = (await curioso.post("/projects").send({ name: "Cota" }).expect(201)).body.id;
+      for (let n = 0; n < 20; n++) {
+        await curioso
+          .post(`/projects/${id}/analyses`)
+          .send({ ...analysisBody, categories: [] })
+          .expect(400);
+        await curioso.post(`/projects/${projectId}/analyses`).send(analysisBody).expect(404);
+      }
+      await curioso.post(`/projects/${id}/analyses`).send(analysisBody).expect(201);
+    });
   });
 
   describe("encurtações", () => {
