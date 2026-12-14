@@ -272,9 +272,9 @@ Hoje um pedido criado não pode ser desfeito; um cancelamento com motivo evita a
 Decididos em 2026-12-14:
 - Trecho com **2 linhas de contexto** antes e depois da linha do achado (§6.2).
 - Data no **fuso fixo de São Paulo** (`America/Sao_Paulo`), sem depender do navegador.
+- Critério de `performance` mantido como no §6.2: "O ganho é mensurável ou a complexidade cai, sem mudar o resultado".
 
-Em aberto:
-- Os critérios de `performance` (§6.2) fazem sentido?
+Nenhum ponto em aberto no `buildSpec`.
 
 ## 7. Interface
 
