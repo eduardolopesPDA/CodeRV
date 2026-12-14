@@ -1,6 +1,5 @@
 // App Express sem o listen: server.ts sobe a porta, os testes usam o app direto (supertest).
 import "dotenv/config";
-import "express-async-errors";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";

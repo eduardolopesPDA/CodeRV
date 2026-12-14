@@ -1,6 +1,6 @@
 import { Response, Router } from "express";
 import Anthropic from "@anthropic-ai/sdk";
-import rateLimit from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { AuthenticatedRequest, requireAuth } from "../auth/auth.middleware";
 import { getUserProject } from "../projects/projects.service";
@@ -52,7 +52,9 @@ const aiCallRateLimiter = rateLimit({
   limit: 15,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req: AuthenticatedRequest) => req.userId ?? req.ip ?? "anonymous",
+  // Por usuário logado; sem usuário, por IP (ipKeyGenerator agrupa IPv6 por bloco, para não
+  // driblar o limite trocando de endereço).
+  keyGenerator: (req) => (req as AuthenticatedRequest).userId ?? ipKeyGenerator(req.ip ?? "anonymous"),
   message: { error: "TOO_MANY_AI_REQUESTS" },
 });
 

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { app } from "./app";
-import type { AiAnalysisResult } from "./modules/analysis/ai/ai-analyzer";
+import { runAiAnalysis, type AiAnalysisResult } from "./modules/analysis/ai/ai-analyzer";
 
 // Testes de integração das rotas contra um Postgres de verdade (TEST_DATABASE_URL; ver
 // test/global-setup.ts). A IA é trocada por uma resposta fixa: nada sai para a Anthropic.
@@ -144,6 +144,27 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
       }
       const sixth = await dono.put(`/projects/${id}/files`).send({ path: "p6.txt", content: "ok" }).expect(400);
       expect(sixth.body.error).toBe("PROJECT_FILES_LIMIT");
+    });
+  });
+
+  describe("Express 5 e limites de uso", () => {
+    it("erro inesperado num handler async vira 500 no handler global, sem derrubar a API", async () => {
+      vi.mocked(runAiAnalysis).mockRejectedValueOnce(new Error("falha inesperada"));
+      const response = await dono.post(`/projects/${projectId}/analyses`).send(analysisBody).expect(500);
+      expect(response.body).toEqual({ error: "INTERNAL_SERVER_ERROR" });
+      await dono.get(`/projects/${projectId}`).expect(200);
+    });
+
+    it("a 16ª análise em 15 minutos recebe 429, por usuário", async () => {
+      const apressado = await signUp();
+      const id = (await apressado.post("/projects").send({ name: "Pressa" }).expect(201)).body.id;
+      for (let n = 0; n < 15; n++) {
+        await apressado.post(`/projects/${id}/analyses`).send(analysisBody).expect(201);
+      }
+      const blocked = await apressado.post(`/projects/${id}/analyses`).send(analysisBody).expect(429);
+      expect(blocked.body).toEqual({ error: "TOO_MANY_AI_REQUESTS" });
+      // O limite é por usuário: o dono continua analisando.
+      await dono.post(`/projects/${projectId}/analyses`).send(analysisBody).expect(201);
     });
   });
 
