@@ -53,7 +53,7 @@ Monorepo via npm workspaces: `apps/api` (Express + TypeScript) e `apps/web` (Rea
 
 Cada módulo segue o par `*.routes.ts` + `*.service.ts` (routes cuidam de HTTP/validação com Zod, services concentram a lógica). Módulos: `auth`, `projects`, `analysis`. `app.ts` monta o Express (usado também pelos testes com supertest) e `server.ts` só sobe a porta. Infra transversal fica em `apps/api/src/infra` (`error-handler.ts` — handler global; o Express 5 já repassa a ele os erros de handlers `async`; `prisma/client.ts`, PrismaClient com o adaptador do Postgres).
 
-- **auth**: registro/login/logout/me. Senha com bcrypt; JWT guardado em **cookie httpOnly** (não em localStorage — foi uma migração deliberada por segurança, não reverter). `GET /auth/me` responde `{ user }`.
+- **auth**: registro/login/logout/me. Senha com bcrypt; JWT guardado em **cookie httpOnly** (não em localStorage — foi uma migração deliberada por segurança, não reverter). `GET /auth/me` responde `{ user }`. Login limitado a 10 tentativas erradas por IP e e-mail a cada 15 min e cadastro a 10 por IP por hora (`AUTH_LOGIN_LIMIT`, `AUTH_REGISTER_HOURLY_LIMIT`); login de e-mail inexistente roda o bcrypt contra um hash fictício para não revelar, pelo tempo, quais e-mails têm conta. Atrás de proxy reverso, defina `TRUST_PROXY`, senão os limites por IP valem para todos juntos.
 - **projects**: projetos pertencem direto a um usuário (`Project.userId`). Têm `name`, `description` e o contexto enviado à IA: `context` (até 4.000 caracteres, no `PATCH /projects/:id`) e arquivos-chave (`ProjectFile`, em `GET/PUT /projects/:id/files` e `DELETE /projects/:id/files/:fileId`; até 5 arquivos, 15.000 caracteres cada, 40.000 no total, validados no service).
 - **analysis**: orquestra a revisão (ver abaixo).
 
@@ -65,7 +65,12 @@ Cada módulo segue o par `*.routes.ts` + `*.service.ts` (routes cuidam de HTTP/v
 - Linguagens aceitas: lista fixa em `analysis.routes.ts`, espelhada em `LANGUAGES` (`apps/web/src/lib/labels.ts`) — mantenha as duas em sincronia.
 - O contexto do projeto entra no `system` como um segundo bloco (`<contexto_do_projeto>`, tratado como dado, não instrução) depois das instruções fixas; o `cache_control` fica no último bloco do `system`. `createAnalysis` carrega o contexto; `reviewCode` o recebe como opcional (o eval roda sem).
 - **Spec implementada** (passos 1 a 8: eval, troca da Groq pelo Claude, loop, ferramentas, contexto, histórico do projeto, encurtações e próximos passos) — ver `docs/specs/coderv-com-claude.md` antes de mexer no pipeline; mudança no prompt passa pelo eval (`apps/api/eval`, regra em `NOTES.md`). A spec reintroduz contexto de projeto por pedido explícito, numa forma menor.
-- Limites de segurança importantes de preservar ao mexer nesse módulo: limite de 50 mil caracteres no código enviado, rate limiting nos endpoints de IA (15 requisições / 15 min por usuário **e** teto global por hora, `AI_GLOBAL_HOURLY_LIMIT`, padrão 60, porque cada análise gasta créditos e o cadastro é aberto), timeout de 60s na chamada à LLM. O prompt trata código e achados estáticos como dados, não instruções.
+- Limites de segurança importantes de preservar ao mexer nesse módulo: limite de 50 mil caracteres no código enviado, rate limiting nos endpoints de IA (15 requisições / 15 min por usuário **e** teto global por hora, `AI_GLOBAL_HOURLY_LIMIT`, padrão 60, porque cada análise gasta créditos e o cadastro é aberto), timeout de 60s por chamada à LLM e 75s para a revisão inteira (o front espera 90s). O prompt trata código e achados estáticos como dados, não instruções.
+- **O código analisado é de um usuário qualquer (cadastro aberto) e roda no processo da API** (revisão de segurança de 2026-12-14):
+  - Dono e corpo são conferidos **antes** dos limitadores de IA (`validateCreateAnalysis`): requisição inválida não pode gastar cota, senão poucas contas esgotam o teto global.
+  - ESLint roda com `allowInlineConfig: false`: comentários `/* eslint ... */` do usuário passavam regex para regras como `id-match`, e uma regex catastrófica travava a API (ReDoS).
+  - `type-check.ts` usa um compiler host fechado (só o trecho e os `lib.*.d.ts` do TypeScript, com `noResolve`): o host padrão lia qualquer arquivo do servidor por `import` ou `/// <reference path>` e o conteúdo voltava nos diagnósticos.
+  - Analisadores e `type_check` são síncronos e rodam no event loop: qualquer ferramenta nova que receba código ou configuração do usuário precisa ser checada contra leitura de disco e travamento.
 
 ### Modelo de dados
 

@@ -89,6 +89,14 @@ Removido de propósito, para o CodeRV virar um revisor simples:
 - Campos de achado `classification`, `confidence`, `evidence` e `location` (trocado por `line`, com backfill a partir do texto antigo).
 - Pacote `packages/shared`, que não era importado por ninguém.
 
+## Revisão geral (2026-12-14)
+
+Quatro frentes (segurança, bugs, qualidade, telas e acessibilidade), cada uma com um revisor só de leitura; os achados graves foram reproduzidos antes de corrigir. Os achados ficam no histórico da conversa; os lotes:
+
+- **Lote 1, segurança (branch `fix/seguranca`)**: ReDoS pelo ESLint com config inline (27 letras = 24 s; 30 letras passaram de 2 min); `type_check` lendo arquivos do servidor (o valor de um arquivo de teste voltou no diagnóstico); teto global de IA esgotável com requisições inválidas; `/auth` sem limite de tentativas e com diferença de tempo entre e-mail existente e inexistente; Postgres do Docker publicado em todas as interfaces; erros 4xx do Express virando 500 e limite de 100 KB do `express.json` recusando análise válida. Os testes novos de cada item falham com o código antigo.
+- **Ficou para depois** (decisão do dono): rodar analisadores e `type_check` num `worker_thread` com timeout (tipos patológicos ainda podem demorar no event loop); o teto global (60/h) é igual ao máximo de um só usuário (15 a cada 15 min), então um usuário legítimo sozinho ainda pode esgotá-lo; o 409 `EMAIL_IN_USE` no cadastro continua (só ficou mais lento de explorar).
+- **Lotes 2 (bugs), 3 (acessibilidade) e 4 (qualidade e docs)**: pendentes.
+
 ## Possíveis próximos passos
 
 - **Esteira de CI** (2026-12-13, branch `ci/esteira`, plano em `docs/specs/esteira-ci.md`): `.nvmrc` (Node 26), Prettier, ESLint, Vitest (testes unitários da API, integração das rotas com Postgres real e IDOR, lógica pura do front), `ci.yml` (segredos, lint, api, web, auditoria), eval manual (`eval.yml`) e Dependabot. A auditoria obrigou a atualizar `bcrypt` 6, Zod 4 e React Router 7 e a forçar `dompurify` 3.5. Achados no caminho: o Ruff não estava instalado na máquina de desenvolvimento, então a análise estática de Python nunca rodou localmente (nem no eval); o editor carrega o Monaco de uma CDN em tempo de execução. Telas conferidas pelo dono com o React Router 7 (2026-12-13). Proteção da `main` (2026-12-14): o GitHub só aplica rulesets em repositório privado nos planos pagos (Pro/Team); o dono decidiu não assinar por ora, então a `main` não tem regra e o combinado é só fazer merge com os 5 checks verdes. Dependabot (2026-12-14, PR #18): não propõe mais versões principais de pacotes npm; elas viram tarefa planejada.
