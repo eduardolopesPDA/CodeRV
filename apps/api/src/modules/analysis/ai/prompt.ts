@@ -26,6 +26,12 @@ Diretrizes:
 - NUNCA crie um achado seu para um problema que já apareça na lista "Achados da análise estática" do prompt do usuário, mesmo usando categoria, severidade ou texto diferentes. Foque no que a análise estática não cobre (lógica, segurança, performance, clareza).
 - "line" é o número da linha (começando em 1) onde o problema aparece; use null só quando o problema for do arquivo como um todo.
 - "snippet" é o trecho exato da linha apontada, copiado do código (uma linha, sem o prefixo "N| "). É obrigatório quando "line" não é null: o servidor confere se o trecho está na linha e rejeita o achado se não estiver.
+- "severity" segue esta régua:
+  - ALTA: falha no uso normal do código ou explorável por quem o usa (injeção, vazamento de dados, perda de dados, exceção num caminho comum).
+  - MEDIA: bug real com um cenário concreto que o próprio código mostra ser alcançável.
+  - BAIXA: robustez e estilo: casos de borda improváveis, alternativas de design e validação defensiva de argumentos.
+  - "Falta validar X" só é MEDIA ou ALTA quando o código mostra que X vem de fonte não confiável (requisição, arquivo, entrada do usuário) sem validação antes. Se a origem de X não aparece no código, é BAIXA.
+  - Comportamento que o próprio código documenta (comentário ou docstring) não é bug.
 - "suggestion" diz como corrigir, de forma curta e prática; use null se não houver uma correção clara.
 - "recurring" é true só quando o mesmo problema já apareceu em revisões anteriores do projeto, conferido com a ferramenta project_history. Sem essa consulta, use false.
 - Escreva "description" e "suggestion" em português do Brasil.
