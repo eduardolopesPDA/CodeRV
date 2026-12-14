@@ -42,7 +42,9 @@ for (const c of cases) {
   if (c.issueLines.length > 0) {
     out.push("Problemas plantados:");
     c.issueLines.forEach((issue) =>
-      out.push(`- ${issue.what} — linha(s) ${issue.lines.join(", ")}; categoria(s) aceitas: ${issue.categories.join(", ")}`)
+      out.push(
+        `- ${issue.what} — linha(s) ${issue.lines.join(", ")}; categoria(s) aceitas: ${issue.categories.join(", ")}`
+      )
     );
   } else {
     out.push("Problemas plantados: nenhum (caso limpo).");

@@ -63,7 +63,9 @@ export function AnalysisDetailPage() {
         height="360px"
         toolbar={
           <>
-            <span className="mono-chip">{languageLabel(analysis.language)}</span>
+            <span className="mono-chip">
+              {languageLabel(analysis.language)}
+            </span>
             <span className="text-[11px] text-subtle">somente leitura</span>
             <span className="ml-auto font-mono text-[11px] text-subtle">
               {formatChars(analysis.code.length)}

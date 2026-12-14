@@ -134,8 +134,8 @@ export function AnalysisConfigPanel({
           Análises com IA têm um limite de 15 chamadas a cada 15 minutos.
         </p>
         <p className="flex items-start gap-2 text-[11px] leading-relaxed text-subtle">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-subtle" />
-          O código é enviado à API da {AI_PROVIDER_NAME} para a análise.
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-subtle" />O código é
+          enviado à API da {AI_PROVIDER_NAME} para a análise.
         </p>
 
         {overLimit ? (

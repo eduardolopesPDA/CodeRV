@@ -45,7 +45,9 @@ export function gradeFindings(
 
   if (testCase.issueLines.length > 0) {
     const found = testCase.issueLines.filter((issue) =>
-      findings.some((f) => f.line !== null && issue.lines.includes(f.line) && issue.categories.includes(f.category as never))
+      findings.some(
+        (f) => f.line !== null && issue.lines.includes(f.line) && issue.categories.includes(f.category as never)
+      )
     ).length;
     grade.recall = found / testCase.issueLines.length;
   }
@@ -66,7 +68,9 @@ export function gradeFindings(
   );
   if (aiming.length > 0) {
     const exact = aiming.filter((f) =>
-      testCase.issueLines.some((issue) => issue.categories.includes(f.category as never) && issue.lines.includes(f.line as number))
+      testCase.issueLines.some(
+        (issue) => issue.categories.includes(f.category as never) && issue.lines.includes(f.line as number)
+      )
     ).length;
     grade.linha_exata = exact / aiming.length;
   }

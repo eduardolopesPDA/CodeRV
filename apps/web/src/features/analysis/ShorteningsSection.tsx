@@ -12,7 +12,10 @@ const LINE_HEIGHT_PX = 19;
 const MAX_DIFF_HEIGHT_PX = 320;
 
 function diffHeight(shortening: Shortening): number {
-  const lines = Math.max(shortening.before.split("\n").length, shortening.after.split("\n").length);
+  const lines = Math.max(
+    shortening.before.split("\n").length,
+    shortening.after.split("\n").length,
+  );
   return Math.min(MAX_DIFF_HEIGHT_PX, lines * LINE_HEIGHT_PX + 24);
 }
 
@@ -29,7 +32,10 @@ export function ShorteningsSection({
   return (
     <section aria-labelledby="encurtacoes" className="space-y-3">
       <div>
-        <h2 id="encurtacoes" className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+        <h2
+          id="encurtacoes"
+          className="flex items-center gap-2 text-[15px] font-semibold text-ink"
+        >
           <Scissors className="h-4 w-4 text-papaya-400" />
           Encurtações
           <span className="text-[11px] font-normal text-subtle">
@@ -38,8 +44,8 @@ export function ShorteningsSection({
         </h2>
         <p className="mt-1 text-[12px] leading-relaxed text-subtle">
           Sugestões para revisar antes de aplicar. O CodeRV confere que o trecho
-          existe, que fica menor e, em TypeScript e JavaScript, que não cria erro
-          de tipo, mas não tem como provar que o comportamento é o mesmo.
+          existe, que fica menor e, em TypeScript e JavaScript, que não cria
+          erro de tipo, mas não tem como provar que o comportamento é o mesmo.
         </p>
       </div>
 
@@ -62,7 +68,13 @@ export function ShorteningsSection({
   );
 }
 
-function ShorteningCard({ shortening, language }: { shortening: Shortening; language: string }) {
+function ShorteningCard({
+  shortening,
+  language,
+}: {
+  shortening: Shortening;
+  language: string;
+}) {
   const toast = useToast();
   const lines =
     shortening.lineStart === shortening.lineEnd
@@ -72,9 +84,15 @@ function ShorteningCard({ shortening, language }: { shortening: Shortening; lang
   async function copyAfter() {
     try {
       await navigator.clipboard.writeText(shortening.after);
-      toast.success("Trecho copiado", `Substitua o trecho original (${lines}).`);
+      toast.success(
+        "Trecho copiado",
+        `Substitua o trecho original (${lines}).`,
+      );
     } catch {
-      toast.error("Não consegui copiar", "Selecione o trecho no diff e copie manualmente.");
+      toast.error(
+        "Não consegui copiar",
+        "Selecione o trecho no diff e copie manualmente.",
+      );
     }
   }
 
@@ -83,7 +101,9 @@ function ShorteningCard({ shortening, language }: { shortening: Shortening; lang
       <Surface className="space-y-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-[14px] font-semibold text-ink">{shortening.title}</h3>
+            <h3 className="text-[14px] font-semibold text-ink">
+              {shortening.title}
+            </h3>
             <span className="mono-chip mt-1.5 inline-block">{lines}</span>
           </div>
           <Button size="sm" variant="outline" onClick={() => void copyAfter()}>
@@ -92,7 +112,9 @@ function ShorteningCard({ shortening, language }: { shortening: Shortening; lang
           </Button>
         </div>
 
-        <p className="text-[13px] leading-relaxed text-muted">{shortening.explanation}</p>
+        <p className="text-[13px] leading-relaxed text-muted">
+          {shortening.explanation}
+        </p>
 
         <div className="overflow-hidden rounded-field border border-line">
           <div className="grid grid-cols-2 border-b border-line bg-surface/60 px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-subtle">

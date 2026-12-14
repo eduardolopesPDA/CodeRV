@@ -14,7 +14,8 @@ export function LoginPage() {
   useDocumentTitle("Entrar");
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? "/projects";
+  const from =
+    (location.state as { from?: string } | null)?.from ?? "/projects";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -98,12 +99,7 @@ export function LoginPage() {
           )}
         </Field>
 
-        <Button
-          type="submit"
-          size="lg"
-          loading={loading}
-          className="w-full"
-        >
+        <Button type="submit" size="lg" loading={loading} className="w-full">
           {loading ? "Entrando..." : "Entrar"}
         </Button>
       </form>

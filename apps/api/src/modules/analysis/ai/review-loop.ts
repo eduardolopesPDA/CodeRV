@@ -85,7 +85,12 @@ export async function runReviewLoop(input: ReviewLoopInput): Promise<ReviewLoopR
   const toolContext: ToolContext = { code: input.code, language: input.language, history: input.history };
   const tools = toolsFor(toolContext).map((tool) => tool.definition);
   const toolCalls: Record<string, number> = {};
-  let usage: TokenUsage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+  let usage: TokenUsage = {
+    input_tokens: 0,
+    output_tokens: 0,
+    cache_read_input_tokens: 0,
+    cache_creation_input_tokens: 0,
+  };
   let costUsd: number | null = 0;
   let model = MODEL;
   let correctionSent = false;
@@ -135,7 +140,10 @@ export async function runReviewLoop(input: ReviewLoopInput): Promise<ReviewLoopR
     // "Recorrente" sem ter olhado o histórico é palpite: vira false (§7.2).
     const consultedHistory = Boolean(toolCalls.project_history);
     const parsed = parseResponse(text);
-    const findings = parsed.findings.map((finding) => ({ ...finding, recurring: finding.recurring && consultedHistory }));
+    const findings = parsed.findings.map((finding) => ({
+      ...finding,
+      recurring: finding.recurring && consultedHistory,
+    }));
     const { accepted, rejected } = anchorFindings(input.code, findings);
     if (rejected.length > 0 && !correctionSent && !lastRound) {
       correctionSent = true;

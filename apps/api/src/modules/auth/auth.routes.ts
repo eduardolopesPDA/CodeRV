@@ -1,11 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import {
-  EmailInUseError,
-  getUserById,
-  registerUser,
-  validateCredentials,
-} from "./auth.service";
+import { EmailInUseError, getUserById, registerUser, validateCredentials } from "./auth.service";
 import { AuthenticatedRequest, requireAuth } from "./auth.middleware";
 import { clearAuthCookie, setAuthCookie } from "./cookies";
 import { signToken } from "./jwt";

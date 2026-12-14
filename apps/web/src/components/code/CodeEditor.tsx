@@ -56,7 +56,7 @@ export const defineTheme: BeforeMount = (monaco) => {
       "editorWidget.border": "#2E323C",
       "input.background": "#0F1116",
       "input.border": "#2E323C",
-      "focusBorder": "#FF8000",
+      focusBorder: "#FF8000",
       "scrollbarSlider.background": "#2E323C80",
       "scrollbarSlider.hoverBackground": "#2E323CB0",
     },

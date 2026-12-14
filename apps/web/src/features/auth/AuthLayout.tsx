@@ -101,14 +101,18 @@ export function AuthLayout({
           </div>
 
           <Surface className="border-line p-6 sm:p-8">
-            <h2 className="text-xl font-bold tracking-tight text-ink">{title}</h2>
+            <h2 className="text-xl font-bold tracking-tight text-ink">
+              {title}
+            </h2>
             <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
               {subtitle}
             </p>
             <div className="mt-6">{children}</div>
           </Surface>
 
-          <div className="mt-6 text-center text-[13px] text-muted">{footer}</div>
+          <div className="mt-6 text-center text-[13px] text-muted">
+            {footer}
+          </div>
         </div>
       </div>
     </div>

@@ -1,9 +1,4 @@
-export type AnalysisCategory =
-  | "bugs"
-  | "seguranca"
-  | "performance"
-  | "legibilidade"
-  | "boas_praticas";
+export type AnalysisCategory = "bugs" | "seguranca" | "performance" | "legibilidade" | "boas_praticas";
 
 export interface StaticFinding {
   line: number;

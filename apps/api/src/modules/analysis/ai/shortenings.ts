@@ -73,11 +73,11 @@ export function validateShortenings(
 
     const position = locate(codeLines, shortening.before);
     if (!position) {
-      reject("o trecho \"antes\" não aparece no código");
+      reject('o trecho "antes" não aparece no código');
       continue;
     }
     if (compactLength(shortening.after) >= compactLength(shortening.before)) {
-      reject("o trecho \"depois\" não é menor que o \"antes\"");
+      reject('o trecho "depois" não é menor que o "antes"');
       continue;
     }
     if (accepted.some((other) => position.lineStart <= other.lineEnd && other.lineStart <= position.lineEnd)) {

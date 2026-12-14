@@ -63,16 +63,7 @@ const categorySchema = z.enum(["bugs", "seguranca", "performance", "legibilidade
 
 const MAX_CODE_LENGTH = 50_000;
 
-const SUPPORTED_LANGUAGES = [
-  "javascript",
-  "typescript",
-  "python",
-  "java",
-  "go",
-  "rust",
-  "php",
-  "csharp",
-] as const;
+const SUPPORTED_LANGUAGES = ["javascript", "typescript", "python", "java", "go", "rust", "php", "csharp"] as const;
 
 const createAnalysisSchema = z.object({
   code: z

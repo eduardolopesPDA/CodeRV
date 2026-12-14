@@ -28,7 +28,10 @@ const projectInputSchema = z.object({
   description: z.string().nullish(),
   context: z
     .string()
-    .max(PROJECT_CONTEXT_MAX_CHARS, `O contexto pode ter até ${PROJECT_CONTEXT_MAX_CHARS.toLocaleString("pt-BR")} caracteres.`)
+    .max(
+      PROJECT_CONTEXT_MAX_CHARS,
+      `O contexto pode ter até ${PROJECT_CONTEXT_MAX_CHARS.toLocaleString("pt-BR")} caracteres.`
+    )
     .nullish(),
 });
 
@@ -82,7 +85,10 @@ const projectFileSchema = z.object({
   content: z
     .string()
     .min(1, "O arquivo está vazio.")
-    .max(PROJECT_FILE_MAX_CHARS, `Cada arquivo pode ter até ${PROJECT_FILE_MAX_CHARS.toLocaleString("pt-BR")} caracteres.`),
+    .max(
+      PROJECT_FILE_MAX_CHARS,
+      `Cada arquivo pode ter até ${PROJECT_FILE_MAX_CHARS.toLocaleString("pt-BR")} caracteres.`
+    ),
 });
 
 projectsRouter.put("/:id/files", async (req: AuthenticatedRequest, res) => {

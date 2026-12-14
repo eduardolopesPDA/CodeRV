@@ -20,7 +20,12 @@ interface MenuProps {
   className?: string;
 }
 
-export function Menu({ trigger, children, align = "right", className }: MenuProps) {
+export function Menu({
+  trigger,
+  children,
+  align = "right",
+  className,
+}: MenuProps) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);

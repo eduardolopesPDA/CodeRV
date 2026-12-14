@@ -16,10 +16,7 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
         classes.text
       }
     >
-      <span
-        className={"h-1.5 w-1.5 rounded-full " + classes.bar}
-        aria-hidden
-      />
+      <span className={"h-1.5 w-1.5 rounded-full " + classes.bar} aria-hidden />
       {SEVERITY_LABELS[severity]}
     </span>
   );
