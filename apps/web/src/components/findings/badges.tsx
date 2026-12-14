@@ -1,6 +1,6 @@
-import { Bot, Terminal } from "lucide-react";
+import { Sparkles, Terminal } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { SEVERITY_CLASSES, SEVERITY_LABELS } from "@/lib/labels";
+import { SEVERITY_CLASSES, SEVERITY_LABELS, SOURCE_LABELS } from "@/lib/labels";
 import type { FindingSource, Severity } from "@/lib/api/types";
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
@@ -26,15 +26,15 @@ export function SourceBadge({ source }: { source: FindingSource }) {
   if (source === "AI") {
     return (
       <Badge tone="ai">
-        <Bot className="h-3 w-3" />
-        IA
+        <Sparkles className="h-3 w-3" aria-hidden />
+        {SOURCE_LABELS.AI}
       </Badge>
     );
   }
   return (
     <Badge tone="static">
-      <Terminal className="h-3 w-3" />
-      Lint
+      <Terminal className="h-3 w-3" aria-hidden />
+      {SOURCE_LABELS.STATIC_ANALYSIS}
     </Badge>
   );
 }

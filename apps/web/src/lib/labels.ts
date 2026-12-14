@@ -68,7 +68,7 @@ export const SEVERITY_CLASSES: Record<
 
 export const SOURCE_LABELS: Record<FindingSource, string> = {
   AI: "IA",
-  STATIC_ANALYSIS: "Análise estática",
+  STATIC_ANALYSIS: "Linter",
 };
 
 // Provedor que recebe o código nas análises; aparece no aviso de privacidade.

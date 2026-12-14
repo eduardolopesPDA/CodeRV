@@ -19,7 +19,7 @@ export function Avatar({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 select-none items-center justify-center rounded-full bg-gradient-to-br from-papaya-500 to-papaya-700 font-bold text-white ring-1 ring-white/10",
+        "inline-flex shrink-0 select-none items-center justify-center rounded-full bg-papaya-500 font-bold text-carbon-950 ring-1 ring-white/10",
         SIZES[size],
         className,
       )}

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Info, Play, Zap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -36,6 +37,10 @@ interface AnalysisConfigPanelProps {
   onNextStepsChange: (value: boolean) => void;
   onAnalyze: () => void;
   isAnalyzing: boolean;
+  /** Quando a análise em andamento começou (ms), para mostrar o tempo decorrido. */
+  analyzingSince?: number;
+  /** Erro da última tentativa, mostrado no painel além do toast. */
+  error?: string | null;
   codeLength: number;
 }
 
@@ -52,12 +57,20 @@ export function AnalysisConfigPanel({
   onNextStepsChange,
   onAnalyze,
   isAnalyzing,
+  analyzingSince,
+  error,
   codeLength,
 }: AnalysisConfigPanelProps) {
+  const elapsed = useElapsedSeconds(isAnalyzing ? analyzingSince : undefined);
   const overLimit = codeLength > MAX_CODE_LENGTH;
   // Sem categoria a API recusa a análise; bloquear aqui evita o erro e explica o porquê.
   const noCategory = categories.length === 0;
-  const blocked = overLimit || codeLength === 0 || noCategory || isAnalyzing;
+  const blocked = overLimit || codeLength === 0 || noCategory;
+  const blockReasonId = noCategory
+    ? "motivo-sem-categoria"
+    : overLimit
+      ? "motivo-limite"
+      : undefined;
 
   function toggleCategory(category: AnalysisCategory) {
     onCategoriesChange(
@@ -111,8 +124,10 @@ export function AnalysisConfigPanel({
         </p>
       </div>
 
-      <div className="space-y-1">
-        <p className="text-[13px] font-medium text-muted">Categorias</p>
+      <fieldset className="space-y-1">
+        <legend className="mb-1 text-[13px] font-medium text-muted">
+          Categorias
+        </legend>
         {ANALYSIS_CATEGORIES.map((category) => (
           <Checkbox
             key={category}
@@ -122,10 +137,12 @@ export function AnalysisConfigPanel({
             onChange={() => toggleCategory(category)}
           />
         ))}
-      </div>
+      </fieldset>
 
-      <div className="space-y-1">
-        <p className="text-[13px] font-medium text-muted">Sugestões</p>
+      <fieldset className="space-y-1">
+        <legend className="mb-1 text-[13px] font-medium text-muted">
+          Sugestões
+        </legend>
         <Checkbox
           label="Sugerir encurtações"
           description="Trechos que podem ficar mais curtos sem mudar o comportamento."
@@ -138,7 +155,7 @@ export function AnalysisConfigPanel({
           checked={nextSteps}
           onChange={(event) => onNextStepsChange(event.target.checked)}
         />
-      </div>
+      </fieldset>
 
       <div className="space-y-3 border-t border-line pt-4">
         <p className="flex items-start gap-2 text-[11px] leading-relaxed text-subtle">
@@ -151,13 +168,19 @@ export function AnalysisConfigPanel({
         </p>
 
         {noCategory ? (
-          <p className="text-[11px] font-medium text-sev-alta">
+          <p
+            id="motivo-sem-categoria"
+            className="text-[11px] font-medium text-sev-alta"
+          >
             Escolha pelo menos uma categoria para analisar.
           </p>
         ) : null}
 
         {overLimit ? (
-          <p className="text-[11px] font-medium text-sev-alta">
+          <p
+            id="motivo-limite"
+            className="text-[11px] font-medium text-sev-alta"
+          >
             Código acima do limite de {formatChars(MAX_CODE_LENGTH)}.
           </p>
         ) : (
@@ -166,17 +189,51 @@ export function AnalysisConfigPanel({
           </p>
         )}
 
+        {error && !isAnalyzing ? (
+          <p
+            role="alert"
+            className="rounded-field border border-sev-alta-line bg-sev-alta-soft px-3 py-2 text-[12px] leading-relaxed text-sev-alta"
+          >
+            {error}
+          </p>
+        ) : null}
+
         <Button
           size="lg"
           className="w-full"
           loading={isAnalyzing}
           disabled={blocked}
+          aria-describedby={blockReasonId}
           onClick={onAnalyze}
         >
           {!isAnalyzing ? <Play className="h-4 w-4" /> : null}
           {isAnalyzing ? "Analisando..." : "Analisar código"}
         </Button>
+
+        {/* Anunciado uma vez ao começar; o contador fica fora da região viva para não ser lido a
+            cada segundo. Ao terminar, o toast avisa e o foco vai para "Resultados". */}
+        <p className="text-center text-[11px] text-subtle">
+          <span role="status">
+            {isAnalyzing ? "Analisando. Pode levar até 1 minuto e meio." : ""}
+          </span>
+          {isAnalyzing && elapsed !== null ? (
+            <span aria-hidden> {elapsed} s</span>
+          ) : null}
+        </p>
       </div>
     </Surface>
   );
+}
+
+/** Segundos desde `since`, atualizados a cada segundo; null sem `since`. */
+function useElapsedSeconds(since: number | undefined): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (since === undefined) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [since]);
+  return since === undefined
+    ? null
+    : Math.max(0, Math.round((now - since) / 1000));
 }

@@ -1,7 +1,8 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFocusTrap } from "@/lib/focus";
 
 interface DialogProps {
   open: boolean;
@@ -28,6 +29,12 @@ export function Dialog({
   footer,
   size = "md",
 }: DialogProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  // Tab fica dentro do diálogo; ao fechar, o foco volta ao botão que o abriu.
+  useFocusTrap(panelRef, open);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -52,9 +59,12 @@ export function Dialog({
         aria-hidden
       />
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={typeof title === "string" ? title : undefined}
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
         className={cn(
           "relative z-10 my-auto w-full animate-scale-in rounded-card border border-line-strong bg-surface shadow-pop",
           SIZES[size],
@@ -62,9 +72,14 @@ export function Dialog({
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+            <h2 id={titleId} className="text-[15px] font-semibold text-ink">
+              {title}
+            </h2>
             {description ? (
-              <p className="mt-1 text-[13px] leading-relaxed text-muted">
+              <p
+                id={descriptionId}
+                className="mt-1 text-[13px] leading-relaxed text-muted"
+              >
                 {description}
               </p>
             ) : null}

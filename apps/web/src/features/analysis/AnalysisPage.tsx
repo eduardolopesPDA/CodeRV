@@ -1,8 +1,14 @@
-import { useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import {
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { FileCode2, Eraser, Sparkles } from "lucide-react";
 import { CodeEditor } from "@/components/code/CodeEditor";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { analysisApi } from "@/lib/api/analysis";
 import { getApiErrorMessage } from "@/lib/api/errors";
@@ -69,6 +75,7 @@ function loadDraft(projectId: string): DraftState {
     filePath: saved?.filePath ?? "",
     shortenings: saved?.shortenings ?? true,
     nextSteps: saved?.nextSteps ?? true,
+    lastAnalysisId: saved?.lastAnalysisId,
   };
 }
 
@@ -79,6 +86,7 @@ export function AnalysisPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [draft, setDraft] = useState<DraftState>(() => loadDraft(project.id));
+  const [confirmClear, setConfirmClear] = useState(false);
 
   function patchDraft(patch: Partial<DraftState>) {
     setDraft((previous) => {
@@ -88,7 +96,17 @@ export function AnalysisPage() {
     });
   }
 
+  // Liga a análise ao projeto: se a pessoa trocar de aba no meio, ao voltar a página ainda sabe
+  // que há uma análise em andamento (e desde quando).
+  const mutationKey = ["createAnalysis", project.id];
+  const pendingSince = useMutationState({
+    filters: { mutationKey, status: "pending" },
+    select: (mutation) => mutation.state.submittedAt,
+  })[0];
+  const focusResultsRef = useRef(false);
+
   const createMutation = useMutation({
+    mutationKey,
     mutationFn: () =>
       analysisApi.create(project.id, {
         code: draft.code,
@@ -98,8 +116,15 @@ export function AnalysisPage() {
         shortenings: draft.shortenings ?? true,
         nextSteps: draft.nextSteps ?? true,
       }),
+    // Callbacks do useMutation rodam mesmo se a página já tiver sido desmontada (troca de aba):
+    // a última análise vai direto para o rascunho salvo, e não só para o estado da página.
     onSuccess: (analysis) => {
       queryClient.setQueryData(queryKeys.analysis(analysis.id), analysis);
+      const saved = readDraft(project.id);
+      if (saved)
+        writeDraft(project.id, { ...saved, lastAnalysisId: analysis.id });
+      setDraft((previous) => ({ ...previous, lastAnalysisId: analysis.id }));
+      focusResultsRef.current = true;
       void queryClient.invalidateQueries({
         queryKey: queryKeys.analyses(project.id),
       });
@@ -131,12 +156,32 @@ export function AnalysisPage() {
     }
   }
 
-  const analysis = createMutation.data;
+  // A análise recém-feita, ou a última salva no rascunho (ao voltar para a aba Revisão).
+  const lastAnalysisQuery = useQuery({
+    queryKey: queryKeys.analysis(draft.lastAnalysisId ?? ""),
+    queryFn: ({ signal }) => analysisApi.get(draft.lastAnalysisId!, signal),
+    enabled: Boolean(draft.lastAnalysisId) && !createMutation.data,
+    retry: false,
+  });
+  const analysis = createMutation.data ?? lastAnalysisQuery.data;
+  const isAnalyzing = createMutation.isPending || pendingSince !== undefined;
   const codeLength = draft.code.length;
+
+  // Ao terminar, o foco e a rolagem vão para "Resultados": o resultado aparece abaixo de um editor
+  // de 440 px e, sem isso, quem usa teclado ou leitor de tela não percebia.
+  useEffect(() => {
+    if (!analysis || !focusResultsRef.current) return;
+    focusResultsRef.current = false;
+    const heading = document.getElementById("resultados");
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [analysis]);
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-      <div className="space-y-4 lg:sticky lg:top-8">
+      {/* No celular o editor vem primeiro e a configuração (com o botão) depois: antes, era
+          preciso colar o código e rolar de volta para cima para analisar. */}
+      <div className="order-last space-y-4 lg:sticky lg:top-8 lg:order-none">
         <AnalysisConfigPanel
           language={draft.language}
           onLanguageChange={(value) => patchDraft({ language: value })}
@@ -149,7 +194,13 @@ export function AnalysisPage() {
           nextSteps={draft.nextSteps ?? true}
           onNextStepsChange={(value) => patchDraft({ nextSteps: value })}
           onAnalyze={() => createMutation.mutate()}
-          isAnalyzing={createMutation.isPending}
+          isAnalyzing={isAnalyzing}
+          analyzingSince={pendingSince}
+          error={
+            createMutation.isError
+              ? getApiErrorMessage(createMutation.error)
+              : null
+          }
           codeLength={codeLength}
         />
       </div>
@@ -202,14 +253,7 @@ export function AnalysisPage() {
                 size="sm"
                 variant="ghost"
                 disabled={codeLength === 0}
-                onClick={() => {
-                  clearDraft(project.id);
-                  setDraft((previous) => ({
-                    ...previous,
-                    code: "",
-                    filePath: "",
-                  }));
-                }}
+                onClick={() => setConfirmClear(true)}
               >
                 <Eraser className="h-3.5 w-3.5" />
                 Limpar
@@ -227,6 +271,19 @@ export function AnalysisPage() {
               />
             </>
           }
+        />
+
+        <ConfirmDialog
+          open={confirmClear}
+          title="Limpar o editor?"
+          description="O código e o rascunho salvo neste navegador serão apagados. Não dá para desfazer."
+          confirmLabel="Limpar"
+          onCancel={() => setConfirmClear(false)}
+          onConfirm={() => {
+            clearDraft(project.id);
+            setDraft((previous) => ({ ...previous, code: "", filePath: "" }));
+            setConfirmClear(false);
+          }}
         />
 
         {analysis ? (

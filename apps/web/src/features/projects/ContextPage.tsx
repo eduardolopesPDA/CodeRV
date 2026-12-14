@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, FolderOpen, Info, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Spinner";
@@ -46,15 +47,26 @@ export function ContextPage() {
   );
 }
 
-function CharCounter({ count, max }: { count: number; max: number }) {
+// Ligado ao campo por aria-describedby: quem usa leitor de tela ouve o limite junto com o campo.
+function CharCounter({
+  id,
+  count,
+  max,
+}: {
+  id: string;
+  count: number;
+  max: number;
+}) {
   return (
     <span
+      id={id}
       className={cn(
         "font-mono text-[11px]",
         count > max ? "font-semibold text-sev-alta" : "text-subtle",
       )}
     >
       {formatNumber(count)} / {formatNumber(max)}
+      {count > max ? " caracteres, acima do limite" : " caracteres"}
     </span>
   );
 }
@@ -96,7 +108,10 @@ function DescriptionSection({ project }: { project: Project }) {
         {({ id, describedBy }) => (
           <Textarea
             id={id}
-            aria-describedby={describedBy}
+            aria-describedby={[describedBy, "contador-descricao"]
+              .filter(Boolean)
+              .join(" ")}
+            aria-invalid={overLimit}
             rows={7}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -106,7 +121,11 @@ function DescriptionSection({ project }: { project: Project }) {
       </Field>
 
       <div className="flex items-center justify-between gap-3">
-        <CharCounter count={draft.length} max={CONTEXT_MAX_CHARS} />
+        <CharCounter
+          id="contador-descricao"
+          count={draft.length}
+          max={CONTEXT_MAX_CHARS}
+        />
         <Button
           size="sm"
           onClick={() => saveMutation.mutate()}
@@ -124,6 +143,7 @@ function FilesSection({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pathInputRef = useRef<HTMLInputElement>(null);
   const [path, setPath] = useState("");
   const [content, setContent] = useState("");
 
@@ -152,6 +172,8 @@ function FilesSection({ projectId }: { projectId: string }) {
         getApiErrorMessage(error),
       ),
   });
+
+  const [fileToRemove, setFileToRemove] = useState<ProjectFile | null>(null);
 
   const deleteMutation = useMutation({
     mutationFn: (file: ProjectFile) =>
@@ -225,6 +247,9 @@ function FilesSection({ projectId }: { projectId: string }) {
                 onClick={() => {
                   setPath(file.path);
                   setContent(file.content);
+                  // O formulário fica lá embaixo: sem isso, teclado e leitor de tela não viam a mudança.
+                  pathInputRef.current?.focus();
+                  pathInputRef.current?.scrollIntoView({ block: "center" });
                 }}
               >
                 <Pencil className="h-3.5 w-3.5" />
@@ -237,7 +262,7 @@ function FilesSection({ projectId }: { projectId: string }) {
                   deleteMutation.isPending &&
                   deleteMutation.variables?.id === file.id
                 }
-                onClick={() => deleteMutation.mutate(file)}
+                onClick={() => setFileToRemove(file)}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
@@ -255,6 +280,7 @@ function FilesSection({ projectId }: { projectId: string }) {
           <Field label="Nome do arquivo" className="min-w-[12rem] flex-1">
             {({ id, describedBy }) => (
               <Input
+                ref={pathInputRef}
                 id={id}
                 aria-describedby={describedBy}
                 value={path}
@@ -287,7 +313,10 @@ function FilesSection({ projectId }: { projectId: string }) {
           {({ id, describedBy }) => (
             <Textarea
               id={id}
-              aria-describedby={describedBy}
+              aria-describedby={[describedBy, "contador-arquivo"]
+                .filter(Boolean)
+                .join(" ")}
+              aria-invalid={content.length > FILE_MAX_CHARS}
               rows={8}
               value={content}
               onChange={(event) => setContent(event.target.value)}
@@ -298,7 +327,11 @@ function FilesSection({ projectId }: { projectId: string }) {
         </Field>
 
         <div className="flex items-center justify-between gap-3">
-          <CharCounter count={content.length} max={FILE_MAX_CHARS} />
+          <CharCounter
+            id="contador-arquivo"
+            count={content.length}
+            max={FILE_MAX_CHARS}
+          />
           <Button
             size="sm"
             onClick={() => saveMutation.mutate()}
@@ -309,6 +342,21 @@ function FilesSection({ projectId }: { projectId: string }) {
           </Button>
         </div>
       </div>
+      <ConfirmDialog
+        open={fileToRemove !== null}
+        title="Remover arquivo-chave?"
+        description={
+          fileToRemove
+            ? `O arquivo ${fileToRemove.path} deixa de ser enviado à IA nas próximas análises. Não dá para desfazer.`
+            : ""
+        }
+        confirmLabel="Remover"
+        onCancel={() => setFileToRemove(null)}
+        onConfirm={() => {
+          if (fileToRemove) deleteMutation.mutate(fileToRemove);
+          setFileToRemove(null);
+        }}
+      />
     </Surface>
   );
 }

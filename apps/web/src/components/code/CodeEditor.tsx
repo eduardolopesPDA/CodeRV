@@ -32,7 +32,7 @@ export const defineTheme: BeforeMount = (monaco) => {
     base: "vs-dark",
     inherit: true,
     rules: [
-      { token: "comment", foreground: "6B7280", fontStyle: "italic" },
+      { token: "comment", foreground: "7A8291", fontStyle: "italic" },
       { token: "keyword", foreground: "FFAB4D" },
       { token: "string", foreground: "3DDC97" },
       { token: "number", foreground: "FFC680" },
@@ -42,7 +42,8 @@ export const defineTheme: BeforeMount = (monaco) => {
     colors: {
       "editor.background": "#0B0C10",
       "editor.foreground": "#E1E3E8",
-      "editorLineNumber.foreground": "#3A4049",
+      // #3A4049 dava 1,87:1 no fundo do editor; os achados citam linhas, então elas precisam ser legíveis.
+      "editorLineNumber.foreground": "#7A8291",
       "editorLineNumber.activeForeground": "#9AA0AF",
       "editorCursor.foreground": "#FF8000",
       "editor.selectionBackground": "#FF800033",
@@ -71,6 +72,8 @@ interface CodeEditorProps {
   height?: string;
   toolbar?: ReactNode;
   className?: string;
+  /** Nome do editor para leitores de tela (sem ele, o Monaco anuncia só "Editor content"). */
+  ariaLabel?: string;
 }
 
 export function CodeEditor({
@@ -80,7 +83,9 @@ export function CodeEditor({
   height = "420px",
   toolbar,
   className,
+  ariaLabel,
 }: CodeEditorProps) {
+  const editable = Boolean(onChange);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handleMount: OnMount = (editor, monaco) => {
@@ -116,7 +121,12 @@ export function CodeEditor({
           </div>
         }
         options={{
-          readOnly: !onChange,
+          ariaLabel:
+            ariaLabel ??
+            (editable
+              ? "Código para revisar. Ctrl+M faz a tecla Tab sair do editor."
+              : "Código analisado, somente leitura"),
+          readOnly: !editable,
           minimap: { enabled: false },
           fontSize: 13,
           lineHeight: 21,
@@ -137,6 +147,14 @@ export function CodeEditor({
           lineNumbersMinChars: 3,
         }}
       />
+      {editable ? (
+        // No editor, Tab insere indentação; o atalho para sair não aparecia em lugar nenhum.
+        <p className="border-t border-line bg-surface/60 px-3 py-1.5 text-[11px] text-subtle">
+          Tab insere indentação. Para sair do editor pelo teclado, pressione{" "}
+          <kbd className="mono-chip">Ctrl</kbd> +{" "}
+          <kbd className="mono-chip">M</kbd> e depois Tab.
+        </p>
+      ) : null}
     </div>
   );
 }

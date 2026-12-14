@@ -62,7 +62,13 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
       <Surface className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-[15px] font-semibold text-ink">Resultados</h2>
+            <h2
+              id="resultados"
+              tabIndex={-1}
+              className="scroll-mt-6 text-[15px] font-semibold text-ink outline-none"
+            >
+              Resultados
+            </h2>
             <p className="mt-1 text-[11px] text-subtle">
               {DEPTH_LABELS[analysis.depth]} ·{" "}
               {formatRelative(analysis.createdAt)} ·{" "}
@@ -159,6 +165,13 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
 
       <Legend />
 
+      {/* Ao filtrar, o leitor de tela ouve quantos achados sobraram. */}
+      <p role="status" className="sr-only">
+        {hasFilters
+          ? `${visible.length} de ${analysis.findings.length} achados`
+          : ""}
+      </p>
+
       {visible.length === 0 ? (
         <EmptyState
           icon={<CheckCircle2 className="h-5 w-5" />}
@@ -213,7 +226,7 @@ function FilterChip({
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
         active
-          ? "border-papaya-500/40 bg-papaya-500/12 text-papaya-300"
+          ? "border-papaya-500/40 bg-papaya-500/10 text-papaya-300"
           : "border-line-strong bg-raised text-muted hover:text-ink",
       )}
     >

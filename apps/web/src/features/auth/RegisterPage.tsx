@@ -69,10 +69,11 @@ export function RegisterPage() {
         ) : null}
 
         <Field label="Nome" error={fieldErrors.name || null} required>
-          {({ id, describedBy }) => (
+          {({ id, describedBy, invalid }) => (
             <Input
               id={id}
               aria-describedby={describedBy}
+              aria-invalid={invalid}
               autoComplete="name"
               required
               placeholder="Como devemos te chamar"
@@ -83,10 +84,11 @@ export function RegisterPage() {
         </Field>
 
         <Field label="E-mail" error={fieldErrors.email || null} required>
-          {({ id, describedBy }) => (
+          {({ id, describedBy, invalid }) => (
             <Input
               id={id}
               aria-describedby={describedBy}
+              aria-invalid={invalid}
               type="email"
               autoComplete="email"
               required
@@ -103,10 +105,11 @@ export function RegisterPage() {
           hint="Mínimo de 8 caracteres."
           required
         >
-          {({ id, describedBy }) => (
+          {({ id, describedBy, invalid }) => (
             <Input
               id={id}
               aria-describedby={describedBy}
+              aria-invalid={invalid}
               type="password"
               autoComplete="new-password"
               minLength={8}

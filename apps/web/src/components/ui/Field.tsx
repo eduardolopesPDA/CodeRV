@@ -7,7 +7,12 @@ interface FieldProps {
   error?: string | null;
   required?: boolean;
   className?: string;
-  children: (ids: { id: string; describedBy: string | undefined }) => ReactNode;
+  children: (ids: {
+    id: string;
+    describedBy: string | undefined;
+    /** Para aria-invalid no controle: true quando o campo tem erro. */
+    invalid: boolean;
+  }) => ReactNode;
 }
 
 export function Field({
@@ -34,14 +39,19 @@ export function Field({
         {label}
         {required ? <span className="text-papaya-400">*</span> : null}
       </label>
-      {children({ id, describedBy })}
+      {children({ id, describedBy, invalid: Boolean(error) })}
       {hint && !error ? (
         <p id={hintId} className="text-xs text-subtle">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} className="text-xs font-medium text-sev-alta">
+        // role="alert": o erro aparece depois do envio e precisa ser anunciado.
+        <p
+          id={errorId}
+          role="alert"
+          className="text-xs font-medium text-sev-alta"
+        >
           {error}
         </p>
       ) : null}

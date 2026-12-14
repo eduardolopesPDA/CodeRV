@@ -9,7 +9,8 @@
   --c-overlay: 223 19% 14%;
   --c-ink: 216 25% 96%;
   --c-muted: 223 12% 65%;
-  --c-subtle: 220 9% 46%;
+  /* 55%: com 46% o texto secundário ficava entre 3,3:1 e 4,1:1 nos fundos do app (mínimo 4,5:1). */
+  --c-subtle: 220 9% 55%;
   color-scheme: dark;
 }
 
@@ -37,6 +38,13 @@
   :focus-visible {
     outline: 2px solid rgb(255 128 0 / 0.7);
     outline-offset: 2px;
+  }
+
+  /* Títulos e o main recebem foco por script ao trocar de página (AppShell), só para o leitor de
+     tela anunciar a página nova; não são controles, então não ganham contorno. */
+  h1[tabindex="-1"]:focus,
+  main[tabindex="-1"]:focus {
+    outline: none;
   }
 
   ::-webkit-scrollbar {
@@ -67,7 +75,7 @@
 
 @layer components {
   .field-base {
-    @apply w-full rounded-field border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-subtle transition-colors focus:border-papaya-500/60 focus:outline-none focus:ring-2 focus:ring-papaya-500/20 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply w-full rounded-field border border-carbon-400 bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-subtle transition-colors focus:border-papaya-500/60 focus:outline-none focus:ring-2 focus:ring-papaya-500/20 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .mono-chip {

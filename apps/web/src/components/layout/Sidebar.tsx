@@ -1,6 +1,8 @@
+import { useEffect, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { FolderGit2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useFocusTrap } from "@/lib/focus";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Avatar } from "@/components/ui/Avatar";
 import { Menu, MenuItem } from "@/components/ui/Menu";
@@ -15,6 +17,18 @@ interface SidebarProps {
 
 export function Sidebar({ open, onClose }: SidebarProps) {
   const { user, logout } = useAuth();
+  const drawerRef = useRef<HTMLElement>(null);
+  // No celular, a gaveta aberta prende o Tab e devolve o foco ao botão "Abrir menu" ao fechar.
+  useFocusTrap(drawerRef, open);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   const content = (
     <div className="flex h-full flex-col">
@@ -105,7 +119,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           "fixed inset-0 z-50 lg:hidden",
           open ? "pointer-events-auto" : "pointer-events-none",
         )}
-        aria-hidden={!open}
+        // Fechada, a gaveta só sai da tela pelo CSS: sem inert, seus links continuavam no Tab.
+        inert={!open}
       >
         <div
           onClick={onClose}
@@ -115,6 +130,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           )}
         />
         <aside
+          ref={drawerRef}
+          aria-label="Menu"
           className={cn(
             "absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-surface transition-transform duration-200",
             open ? "translate-x-0" : "-translate-x-full",

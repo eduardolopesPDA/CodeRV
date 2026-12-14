@@ -20,7 +20,7 @@ export function NotFoundPage() {
         action={
           <Link
             to="/projects"
-            className="inline-flex h-10 items-center rounded-full bg-papaya-500 px-4 text-sm font-semibold text-white transition-colors hover:bg-papaya-400"
+            className="inline-flex h-10 items-center rounded-full bg-papaya-500 px-4 text-sm font-semibold text-carbon-950 transition-colors hover:bg-papaya-400"
           >
             Ir para projetos
           </Link>
