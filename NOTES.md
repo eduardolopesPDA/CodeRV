@@ -103,6 +103,17 @@ Quatro frentes (segurança, bugs, qualidade, telas e acessibilidade), cada uma c
 - **Ficou para depois no lote 4** (decisão do dono): paginar e excluir revisões do histórico; o teto global de IA continua igual ao máximo de um usuário; analisadores num `worker_thread`.
 - Depois dos lotes, a funcionalidade de gerar spec a partir dos achados (decidida em 2026-12-14: para agente de IA, modelo fixo sem IA, com os itens que o usuário marcar).
 
+## Publicação na Vercel (2026-12-14)
+
+Decisões do dono: publicar de graça na Vercel, sem domínio próprio por enquanto, com acesso só da equipe; as specs a partir dos achados entram depois do lançamento. Branch `chore/deploy-vercel`; passo a passo no README ("Publicar na Vercel").
+
+- **Um projeto só** na Vercel, a partir da raiz: front estático (`apps/web/dist`) e API como uma função em `/api` (`api/index.ts` → `apps/api/src/vercel.ts`, que monta o Express com `app.use("/api", app)`). Mesmo endereço para os dois porque o cookie de sessão é `SameSite=Lax`: com front e API em `*.vercel.app` diferentes (sufixo público), o navegador trataria como sites distintos e não mandaria o cookie no `fetch`. Assim nada muda na segurança do cookie.
+- `vercel.json`: `prisma generate` na instalação (a função é empacotada antes do build), migrações só em produção (`scripts/vercel-build.sh`, via `DATABASE_URL_UNPOOLED`, porque o pooler do Neon não serve para migrar), `maxDuration` de 90 s (a revisão tem prazo de 75 s), os `lib.*.d.ts` do TypeScript incluídos à mão (o `type_check` os lê do disco e o rastreador de arquivos não os enxerga), rewrite de `/api/*` e fallback para o `index.html`.
+- `apps/api/src/vercel-env.ts` força `NODE_ENV=production` na função: cookie `Secure`, `WEB_ORIGIN` obrigatório e cadastro fechado dependem dele.
+- **Cadastro fechado** (`REGISTRATION_ALLOWED_EMAILS`, lista ou `*`): sem a variável, aberto fora de produção (dev e testes como antes) e fechado em produção. A checagem vem antes da busca do e-mail, então quem está fora da lista não descobre quem tem conta.
+- Simulado localmente antes do primeiro deploy (front compilado com `VITE_API_URL=/api` e a entrada da Vercel no mesmo servidor): health, fallback do front, cadastro fechado, CORS barrando outra origem, login com cookie `HttpOnly; Secure; SameSite=Lax; Path=/`, `/auth/me`, projetos e histórico. O empacotamento da função pela Vercel em si só dá para conferir no primeiro deploy.
+- Limitações aceitas: limitadores de taxa em memória (por instância da função; acesso só da equipe e limite de gasto no console da Anthropic como garantia), sem Ruff (análise estática de Python desligada) e deploys de preview sem login nem migrações.
+
 ## Possíveis próximos passos
 
 - **Esteira de CI** (2026-12-13, branch `ci/esteira`, plano em `docs/specs/esteira-ci.md`): `.nvmrc` (Node 26), Prettier, ESLint, Vitest (testes unitários da API, integração das rotas com Postgres real e IDOR, lógica pura do front), `ci.yml` (segredos, lint, api, web, auditoria), eval manual (`eval.yml`) e Dependabot. A auditoria obrigou a atualizar `bcrypt` 6, Zod 4 e React Router 7 e a forçar `dompurify` 3.5. Achados no caminho: o Ruff não estava instalado na máquina de desenvolvimento, então a análise estática de Python nunca rodou localmente (nem no eval); o editor carregava o Monaco de uma CDN em tempo de execução (resolvido no lote 4). Telas conferidas pelo dono com o React Router 7 (2026-12-13). Proteção da `main` (2026-12-14): o GitHub só aplica rulesets em repositório privado nos planos pagos (Pro/Team); o dono decidiu não assinar por ora, então a `main` não tem regra e o combinado é só fazer merge com os 5 checks verdes. Dependabot (2026-12-14, PR #18): não propõe mais versões principais de pacotes npm; elas viram tarefa planejada.
@@ -122,4 +133,5 @@ Quatro frentes (segurança, bugs, qualidade, telas e acessibilidade), cada uma c
   - Comando do eval: `npx tsx --env-file=apps/api/.env apps/api/eval/run-eval.mjs --flow .claude/hillclimb/review --variant vN --model claude-haiku-5-5 --reps 6 --timeout-s 120`. Para aumentar as repetições de uma variante já rodada, rode de novo com `--reps` maior: o runner só executa as que faltam. Ao colar dois comandos de uma vez no Claude Code, não ponha `!` na segunda linha (o shell inverte o código de saída).
 - Excluir revisões do histórico e paginar a lista (hoje devolve todas).
 - ESLint para TypeScript (hoje TS só passa pela IA).
-- Gerar spec a partir dos achados (decidido em 2026-12-14; desenho a apresentar antes de codar).
+- Gerar spec a partir dos achados (decidido em 2026-12-14; desenho e análise em `docs/specs/specs-a-partir-dos-achados.md`, branch `feat/specs`; implementação adiada para depois do lançamento).
+- Depois do lançamento: limitadores de taxa num armazenamento compartilhado (ex.: o próprio Postgres) para valerem entre instâncias da função; Ruff na função da Vercel.

@@ -15,3 +15,6 @@ build/
 
 # Python (casos do eval)
 __pycache__/
+
+# Vercel (vercel link / vercel build)
+.vercel/

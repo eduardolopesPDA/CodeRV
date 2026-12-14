@@ -5,6 +5,8 @@ const CODE_MESSAGES: Record<string, string> = {
   UNAUTHORIZED: "Sua sessão expirou. Entre novamente.",
   INVALID_CREDENTIALS: "E-mail ou senha incorretos.",
   EMAIL_IN_USE: "Este e-mail já está cadastrado.",
+  REGISTRATION_CLOSED:
+    "O cadastro está fechado. Peça acesso à equipe do CodeRV.",
   TOO_MANY_LOGIN_ATTEMPTS:
     "Muitas tentativas de login. Espere 15 minutos e tente de novo.",
   TOO_MANY_REGISTRATIONS:
