@@ -57,10 +57,10 @@ npm run build      # tsc -b && vite build
 
 Design system próprio (dark studio + acento papaya), tokens no `tailwind.config.js`, primitivos em `src/components/ui` e feature modules em `src/features`.
 
-- **Rotas**: `/login`, `/register`, `/projects`, `/projects/:id/revisao`, `/projects/:id/historico` e `/projects/:id/historico/:analysisId`. As abas do projeto são rotas — a URL é compartilhável e o botão voltar funciona.
+- **Rotas**: `/login`, `/register`, `/projects`, `/projects/:id/revisao`, `/projects/:id/historico`, `/projects/:id/historico/:analysisId` e `/projects/:id/contexto`. As abas do projeto são rotas — a URL é compartilhável e o botão voltar funciona.
 - **Estado de servidor**: TanStack Query, com keys em `src/lib/query/keys.ts`.
 - **API**: `src/lib/api/*`, com `ApiError` que absorve tanto `{ error: "CODE" }` quanto o `flatten()` do Zod.
 - **Análise**: só o rascunho do editor fica em `localStorage` por projeto (trocar de aba não perde o código); o histórico vem da API.
-- **Monaco**: tema escuro custom (`coderv`) em `src/components/code/CodeEditor.tsx`; sem `onChange`, o editor fica somente leitura.
+- **Monaco**: tema escuro custom (`coderv`) em `src/components/code/CodeEditor.tsx`; sem `onChange`, o editor fica somente leitura. Empacotado pelo Vite e carregado sob demanda (`src/components/code/monaco.ts`), sem CDN.
 
 Ver `NOTES.md` para decisões de arquitetura e o restante do contexto do projeto.
