@@ -195,6 +195,8 @@ async function runCase(input, ctx) {
       findings: review.findings,
       shortenings: review.ai.shortenings,
       dropped_shortenings: review.ai.droppedShortenings,
+      next_steps: review.ai.nextSteps,
+      dropped_next_steps: review.ai.droppedNextSteps,
       model: review.ai.model,
       usage: review.ai.usage,
       stop_reason: 'end_turn',
@@ -206,6 +208,8 @@ async function runCase(input, ctx) {
         ...turnsFromMessages(review.ai.messages),
         { role: 'assistant', content: `Encurtações aceitas (${review.ai.shortenings.length}; descartadas pela validação: ${review.ai.droppedShortenings}):\n${JSON.stringify(review.ai.shortenings, null, 2)}` },
         { role: 'assistant', content: `Achados aceitos (depois da ancoragem e da deduplicação):\n${JSON.stringify(ai, null, 2)}` },
+        // Ao lado dos achados, para conferir à mão que nenhum próximo passo repete um achado (spec §13).
+        { role: 'assistant', content: `Próximos passos aceitos (${review.ai.nextSteps.length}; cortados pela validação: ${review.ai.droppedNextSteps}):\n${JSON.stringify(review.ai.nextSteps, null, 2)}` },
       ]),
     };
   } catch (e) {
@@ -223,10 +227,15 @@ async function runCase(input, ctx) {
   }
 }
 
-/** Notas programáticas (eval/grade.ts); não há IA juíza nem referência pareada. */
+/**
+ * Notas programáticas (eval/grade.ts); não há IA juíza nem referência pareada.
+ * passos_ok: 1 se a IA respeitou os limites de próximos passos (por tipo e profundidade, e no
+ * máximo 2 funcionalidades sem contexto) sem título repetido, ou seja, a validação não cortou nada.
+ */
 async function gradeCase(input, run) {
   if (run.refused) return { grade: { recusa: 1 } };
-  return { grade: { ...gradeFindings(input, run.findings, run.shortenings ?? []), recusa: 0 } };
+  const nextSteps = run.dropped_next_steps != null ? { passos_ok: run.dropped_next_steps === 0 ? 1 : 0 } : {};
+  return { grade: { ...gradeFindings(input, run.findings, run.shortenings ?? []), ...nextSteps, recusa: 0 } };
 }
 
 function perfFrom(run) {
@@ -241,6 +250,8 @@ function perfFrom(run) {
     ai_findings: run.findings.filter((f) => f.source === 'AI').length,
     shortenings: run.shortenings?.length ?? 0,
     dropped_shortenings: run.dropped_shortenings ?? 0,
+    next_steps: run.next_steps?.length ?? 0,
+    dropped_next_steps: run.dropped_next_steps ?? 0,
   };
 }
 
