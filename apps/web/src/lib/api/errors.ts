@@ -4,6 +4,10 @@ const CODE_MESSAGES: Record<string, string> = {
   UNAUTHORIZED: "Sua sessão expirou. Entre novamente.",
   INVALID_CREDENTIALS: "E-mail ou senha incorretos.",
   EMAIL_IN_USE: "Este e-mail já está cadastrado.",
+  TOO_MANY_LOGIN_ATTEMPTS:
+    "Muitas tentativas de login. Espere 15 minutos e tente de novo.",
+  TOO_MANY_REGISTRATIONS:
+    "Muitos cadastros a partir desta rede. Tente de novo mais tarde.",
   NOT_FOUND: "Não encontramos o que você procura.",
   AI_TIMEOUT: "A IA demorou mais que o esperado. Tente novamente.",
   AI_PROVIDER_RATE_LIMITED: "O provedor de IA está sobrecarregado agora.",
@@ -18,6 +22,8 @@ const CODE_MESSAGES: Record<string, string> = {
     "O CodeRV atingiu o limite de análises desta hora. Tente mais tarde.",
   TOO_MANY_AI_REQUESTS:
     "Você atingiu o limite de análises com IA neste período.",
+  PAYLOAD_TOO_LARGE: "O conteúdo enviado é grande demais.",
+  INVALID_JSON: "A requisição chegou corrompida. Tente novamente.",
   INTERNAL_SERVER_ERROR: "Algo deu errado do nosso lado. Tente novamente.",
 };
 

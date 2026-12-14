@@ -168,11 +168,58 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
   });
 
   describe("Express 5 e limites de uso", () => {
+    it("JSON malformado vira 400 INVALID_JSON, não 500", async () => {
+      const response = await dono
+        .post(`/projects/${projectId}/analyses`)
+        .set("Content-Type", "application/json")
+        .send('{"code": "x",')
+        .expect(400);
+      expect(response.body).toEqual({ error: "INVALID_JSON" });
+    });
+
+    it("corpo acima de 1 MB vira 413 PAYLOAD_TOO_LARGE", async () => {
+      const response = await dono
+        .patch(`/projects/${projectId}`)
+        .send({ context: "x".repeat(1_100_000) })
+        .expect(413);
+      expect(response.body).toEqual({ error: "PAYLOAD_TOO_LARGE" });
+    });
+
+    it("aceita os 50 mil caracteres da análise mesmo quando passam de 100 KB em bytes", async () => {
+      await dono
+        .post(`/projects/${projectId}/analyses`)
+        .send({ ...analysisBody, code: "€".repeat(50_000) })
+        .expect(201);
+    });
+
     it("erro inesperado num handler async vira 500 no handler global, sem derrubar a API", async () => {
       vi.mocked(runAiAnalysis).mockRejectedValueOnce(new Error("falha inesperada"));
       const response = await dono.post(`/projects/${projectId}/analyses`).send(analysisBody).expect(500);
       expect(response.body).toEqual({ error: "INTERNAL_SERVER_ERROR" });
       await dono.get(`/projects/${projectId}`).expect(200);
+    });
+
+    it("o 11º login errado em 15 minutos recebe 429, mesmo com a senha certa", async () => {
+      const email = `alvo-${randomUUID()}@example.test`;
+      await request(app)
+        .post("/auth/register")
+        .send({ name: "Alvo", email, password: "senha-de-teste-123" })
+        .expect(201);
+      for (let n = 0; n < 10; n++) {
+        await request(app)
+          .post("/auth/login")
+          .send({ email, password: `chute-${n}` })
+          .expect(401);
+      }
+      const blocked = await request(app)
+        .post("/auth/login")
+        .send({ email, password: "senha-de-teste-123" })
+        .expect(429);
+      expect(blocked.body).toEqual({ error: "TOO_MANY_LOGIN_ATTEMPTS" });
+      // O limite é por e-mail: outra conta do mesmo IP continua entrando.
+      const other = `outro-${randomUUID()}@example.test`;
+      await request(app).post("/auth/register").send({ name: "Outro", email: other, password: "senha-de-teste-123" });
+      await request(app).post("/auth/login").send({ email: other, password: "senha-de-teste-123" }).expect(200);
     });
 
     it("a 16ª análise em 15 minutos recebe 429, por usuário", async () => {
@@ -185,6 +232,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
       expect(blocked.body).toEqual({ error: "TOO_MANY_AI_REQUESTS" });
       // O limite é por usuário: o dono continua analisando.
       await dono.post(`/projects/${projectId}/analyses`).send(analysisBody).expect(201);
+    });
+
+    it("requisições inválidas ou para projeto alheio não gastam a cota", async () => {
+      const curioso = await signUp();
+      const id = (await curioso.post("/projects").send({ name: "Cota" }).expect(201)).body.id;
+      for (let n = 0; n < 20; n++) {
+        await curioso
+          .post(`/projects/${id}/analyses`)
+          .send({ ...analysisBody, categories: [] })
+          .expect(400);
+        await curioso.post(`/projects/${projectId}/analyses`).send(analysisBody).expect(404);
+      }
+      await curioso.post(`/projects/${id}/analyses`).send(analysisBody).expect(201);
     });
   });
 

@@ -7,7 +7,9 @@ services:
       POSTGRES_PASSWORD: codereviewer
       POSTGRES_DB: codereviewer
     ports:
-      - "5432:5432"
+      # Só na própria máquina: com "5432:5432", qualquer um na mesma rede (Wi-Fi) acessava o banco
+      # com a senha fixa abaixo e lia o código de todos os usuários e os hashes de senha.
+      - "127.0.0.1:5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
 

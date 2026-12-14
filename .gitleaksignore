@@ -1,0 +1,9 @@
+# Falsos positivos do gitleaks, um por linha: <commit>:<arquivo>:<regra>:<linha>.
+# Só entra aqui o que foi conferido à mão. Para senha de teste nova, use um valor com "teste"
+# (ex.: "senha-de-teste-123"), que a regra generic-api-key já ignora.
+
+# Senha falsa ("senha-certa-123") do teste de limite de login, trocada no commit seguinte.
+bf7a96e1de4749960dd622e713037634f170093e:apps/api/src/routes.int.test.ts:generic-api-key:180
+bf7a96e1de4749960dd622e713037634f170093e:apps/api/src/routes.int.test.ts:generic-api-key:187
+bf7a96e1de4749960dd622e713037634f170093e:apps/api/src/routes.int.test.ts:generic-api-key:191
+bf7a96e1de4749960dd622e713037634f170093e:apps/api/src/routes.int.test.ts:generic-api-key:192

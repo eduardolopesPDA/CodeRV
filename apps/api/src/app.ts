@@ -20,20 +20,28 @@ function isAllowedOrigin(origin: string): boolean {
 }
 
 export const app = express();
+// Atrás de um proxy (ex.: Render, Nginx), req.ip seria o do proxy e os limites por IP do /auth
+// valeriam para todos os usuários juntos. TRUST_PROXY diz quantos proxies confiar (ex.: 1).
+if (process.env.TRUST_PROXY) {
+  const hops = Number(process.env.TRUST_PROXY);
+  app.set("trust proxy", Number.isNaN(hops) ? process.env.TRUST_PROXY : hops);
+}
 app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin || isAllowedOrigin(origin)) {
         callback(null, true);
       } else {
-        callback(new Error("Not allowed by CORS"));
+        callback(Object.assign(new Error("Not allowed by CORS"), { status: 403 }));
       }
     },
     credentials: true,
   })
 );
 app.use(cookieParser());
-app.use(express.json());
+// O padrão do express.json é 100 KB, e 50 mil caracteres de código (o limite da análise) com
+// acentos, CJK ou muitos escapes passam disso: a análise válida era recusada.
+app.use(express.json({ limit: "1mb" }));
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
