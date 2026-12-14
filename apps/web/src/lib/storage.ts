@@ -4,6 +4,8 @@ export interface DraftState {
   depth: string;
   categories: string[];
   filePath?: string;
+  /** Pedir encurtações; rascunhos antigos não têm o campo (vale como sim). */
+  shortenings?: boolean;
 }
 
 const draftKey = (projectId: string) => `coderv:draft:${projectId}`;

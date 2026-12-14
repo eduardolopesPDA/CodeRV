@@ -26,7 +26,8 @@ export function monacoLanguageFor(language: string): string {
   return MONACO_LANGUAGE_MAP[language.toLowerCase()] ?? "plaintext";
 }
 
-const defineTheme: BeforeMount = (monaco) => {
+/** Tema do CodeRV no Monaco; também usado pelo diff das encurtações. */
+export const defineTheme: BeforeMount = (monaco) => {
   monaco.editor.defineTheme("coderv", {
     base: "vs-dark",
     inherit: true,

@@ -30,6 +30,8 @@ interface AnalysisConfigPanelProps {
   onDepthChange: (value: Depth) => void;
   categories: AnalysisCategory[];
   onCategoriesChange: (value: AnalysisCategory[]) => void;
+  shortenings: boolean;
+  onShorteningsChange: (value: boolean) => void;
   onAnalyze: () => void;
   isAnalyzing: boolean;
   codeLength: number;
@@ -42,6 +44,8 @@ export function AnalysisConfigPanel({
   onDepthChange,
   categories,
   onCategoriesChange,
+  shortenings,
+  onShorteningsChange,
   onAnalyze,
   isAnalyzing,
   codeLength,
@@ -112,6 +116,16 @@ export function AnalysisConfigPanel({
             onChange={() => toggleCategory(category)}
           />
         ))}
+      </div>
+
+      <div className="space-y-1">
+        <p className="text-[13px] font-medium text-muted">Sugestões</p>
+        <Checkbox
+          label="Sugerir encurtações"
+          description="Trechos que podem ficar mais curtos sem mudar o comportamento."
+          checked={shortenings}
+          onChange={(event) => onShorteningsChange(event.target.checked)}
+        />
       </div>
 
       <div className="space-y-3 border-t border-line pt-4">

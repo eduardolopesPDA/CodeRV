@@ -7,6 +7,7 @@ import { FindingCard } from "@/components/findings/FindingCard";
 import { Legend } from "@/components/findings/Legend";
 import { formatRelative, plural } from "@/lib/format";
 import { AnalysisStats } from "./AnalysisStats";
+import { ShorteningsSection } from "./ShorteningsSection";
 import {
   DEPTH_LABELS,
   SEVERITY_CLASSES,
@@ -173,6 +174,8 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
           ))}
         </ul>
       )}
+
+      <ShorteningsSection shortenings={analysis.shortenings} language={analysis.language} />
     </div>
   );
 }

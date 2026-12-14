@@ -89,6 +89,8 @@ export interface Analysis {
   // Nulos em análises feitas antes desse registro existir.
   durationMs: number | null;
   aiUsage: AiUsage | null;
+  /** null = encurtações não pedidas (ou análise antiga); [] = pedidas, nenhuma sugerida. */
+  shortenings?: Shortening[] | null;
   findings: Finding[];
   categoriesWithNoFindings: string[];
   createdAt: string;
@@ -109,4 +111,15 @@ export interface CreateAnalysisInput {
   language: string;
   depth: Depth;
   categories: AnalysisCategory[];
+  shortenings: boolean;
+}
+
+/** Trecho que pode ficar mais curto; o servidor já conferiu que existe e que fica menor. */
+export interface Shortening {
+  title: string;
+  explanation: string;
+  before: string;
+  after: string;
+  lineStart: number;
+  lineEnd: number;
 }
