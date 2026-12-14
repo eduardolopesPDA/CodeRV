@@ -27,10 +27,12 @@ const BASE_OPTIONS: ts.CompilerOptions = {
   types: [],
 };
 
-// TypeScript em modo strict, como num projeto novo. JavaScript sem strict: quem escreve JS não
-// anota tipos, e o strict encheria o resultado de avisos de null que ninguém pediu.
+// TypeScript em modo strict, como num projeto novo, menos o noImplicitAny: sem os tipos das
+// bibliotecas importadas (express, pg...), todo callback delas acusaria "any implícito".
+// JavaScript sem strict: quem escreve JS não anota tipos, e o strict encheria o resultado de
+// avisos de null que ninguém pediu.
 const OPTIONS: Record<CheckedLanguage, ts.CompilerOptions> = {
-  typescript: { ...BASE_OPTIONS, strict: true },
+  typescript: { ...BASE_OPTIONS, strict: true, noImplicitAny: false },
   javascript: { ...BASE_OPTIONS, allowJs: true, checkJs: true },
 };
 
