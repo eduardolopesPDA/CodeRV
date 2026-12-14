@@ -1,10 +1,14 @@
-import { DiffEditor } from "@monaco-editor/react";
+import { Suspense } from "react";
 import { Copy, Scissors } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Spinner } from "@/components/ui/Spinner";
 import { Surface } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
-import { defineTheme, monacoLanguageFor } from "@/components/code/CodeEditor";
+import {
+  defineTheme,
+  EditorLoading,
+  monacoLanguageFor,
+} from "@/components/code/CodeEditor";
+import { DiffEditor } from "@/components/code/MonacoEditors";
 import { plural } from "@/lib/format";
 import type { Shortening } from "@/lib/api/types";
 
@@ -121,37 +125,37 @@ function ShorteningCard({
             <span>Antes</span>
             <span>Depois</span>
           </div>
-          <DiffEditor
-            height={diffHeight(shortening)}
-            language={monacoLanguageFor(language)}
-            original={shortening.before}
-            modified={shortening.after}
-            theme="coderv"
-            beforeMount={defineTheme}
-            loading={
-              <div className="flex h-full w-full items-center justify-center bg-carbon-900">
-                <Spinner className="text-papaya-500" />
-              </div>
-            }
-            options={{
-              originalAriaLabel: `Antes: ${shortening.title}`,
-              modifiedAriaLabel: `Depois: ${shortening.title}`,
-              readOnly: true,
-              originalEditable: false,
-              renderSideBySide: true,
-              // O cabeçalho "Antes | Depois" pressupõe lado a lado; sem isto o Monaco troca para a
-              // visão em linha quando falta espaço e o cabeçalho fica errado.
-              useInlineViewWhenSpaceIsLimited: false,
-              minimap: { enabled: false },
-              scrollBeyondLastLine: false,
-              renderOverviewRuler: false,
-              lineNumbers: "off",
-              fontSize: 12,
-              wordWrap: "on",
-              diffWordWrap: "on",
-              automaticLayout: true,
-            }}
-          />
+          <Suspense
+            fallback={<EditorLoading height={diffHeight(shortening)} />}
+          >
+            <DiffEditor
+              height={diffHeight(shortening)}
+              language={monacoLanguageFor(language)}
+              original={shortening.before}
+              modified={shortening.after}
+              theme="coderv"
+              beforeMount={defineTheme}
+              loading={<EditorLoading />}
+              options={{
+                originalAriaLabel: `Antes: ${shortening.title}`,
+                modifiedAriaLabel: `Depois: ${shortening.title}`,
+                readOnly: true,
+                originalEditable: false,
+                renderSideBySide: true,
+                // O cabeçalho "Antes | Depois" pressupõe lado a lado; sem isto o Monaco troca para a
+                // visão em linha quando falta espaço e o cabeçalho fica errado.
+                useInlineViewWhenSpaceIsLimited: false,
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                renderOverviewRuler: false,
+                lineNumbers: "off",
+                fontSize: 12,
+                wordWrap: "on",
+                diffWordWrap: "on",
+                automaticLayout: true,
+              }}
+            />
+          </Suspense>
         </div>
       </Surface>
     </li>

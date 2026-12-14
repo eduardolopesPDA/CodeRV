@@ -1,14 +1,17 @@
 import { Router } from "express";
 import { z } from "zod";
+import { parseBody } from "../../infra/validation";
 import { AuthenticatedRequest, requireAuth } from "../auth/auth.middleware";
+import { ProjectRequest, requireOwnedProject } from "./project-access";
 import {
   createProject,
   deleteProjectFile,
-  getUserProject,
   listProjectFiles,
   listProjectsForUser,
   PROJECT_CONTEXT_MAX_CHARS,
+  PROJECT_DESCRIPTION_MAX_CHARS,
   PROJECT_FILE_MAX_CHARS,
+  PROJECT_NAME_MAX_CHARS,
   ProjectFilesLimitError,
   saveProjectFile,
   updateProject,
@@ -18,14 +21,23 @@ export const projectsRouter = Router();
 
 projectsRouter.use(requireAuth);
 
+const ownedProject = requireOwnedProject("id");
+
 projectsRouter.get("/", async (req: AuthenticatedRequest, res) => {
   const projects = await listProjectsForUser(req.userId!);
   res.json(projects);
 });
 
 const projectInputSchema = z.object({
-  name: z.string().min(1),
-  description: z.string().nullish(),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Dê um nome ao projeto.")
+    .max(PROJECT_NAME_MAX_CHARS, `O nome pode ter até ${PROJECT_NAME_MAX_CHARS} caracteres.`),
+  description: z
+    .string()
+    .max(PROJECT_DESCRIPTION_MAX_CHARS, `A descrição pode ter até ${PROJECT_DESCRIPTION_MAX_CHARS} caracteres.`)
+    .nullish(),
   context: z
     .string()
     .max(
@@ -36,48 +48,29 @@ const projectInputSchema = z.object({
 });
 
 projectsRouter.post("/", async (req: AuthenticatedRequest, res) => {
-  const parsed = projectInputSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: z.flattenError(parsed.error) });
-  }
+  const input = parseBody(projectInputSchema, req.body, res);
+  if (!input) return;
 
-  const project = await createProject(req.userId!, parsed.data);
+  const project = await createProject(req.userId!, input);
   res.status(201).json(project);
 });
 
-projectsRouter.get("/:id", async (req: AuthenticatedRequest, res) => {
-  const project = await getUserProject(req.params.id, req.userId!);
-  if (!project) {
-    return res.status(404).json({ error: "NOT_FOUND" });
-  }
-
-  res.json(project);
+projectsRouter.get("/:id", ownedProject, async (req: ProjectRequest, res) => {
+  res.json(req.project);
 });
 
 const projectUpdateSchema = projectInputSchema.partial();
 
-projectsRouter.patch("/:id", async (req: AuthenticatedRequest, res) => {
-  const project = await getUserProject(req.params.id, req.userId!);
-  if (!project) {
-    return res.status(404).json({ error: "NOT_FOUND" });
-  }
+projectsRouter.patch("/:id", ownedProject, async (req: ProjectRequest, res) => {
+  const input = parseBody(projectUpdateSchema, req.body, res);
+  if (!input) return;
 
-  const parsed = projectUpdateSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: z.flattenError(parsed.error) });
-  }
-
-  const updated = await updateProject(req.params.id, parsed.data);
+  const updated = await updateProject(req.project!.id, input);
   res.json(updated);
 });
 
-projectsRouter.get("/:id/files", async (req: AuthenticatedRequest, res) => {
-  const project = await getUserProject(req.params.id, req.userId!);
-  if (!project) {
-    return res.status(404).json({ error: "NOT_FOUND" });
-  }
-
-  res.json(await listProjectFiles(project.id));
+projectsRouter.get("/:id/files", ownedProject, async (req: ProjectRequest, res) => {
+  res.json(await listProjectFiles(req.project!.id));
 });
 
 const projectFileSchema = z.object({
@@ -91,19 +84,14 @@ const projectFileSchema = z.object({
     ),
 });
 
-projectsRouter.put("/:id/files", async (req: AuthenticatedRequest, res) => {
-  const project = await getUserProject(req.params.id, req.userId!);
-  if (!project) {
-    return res.status(404).json({ error: "NOT_FOUND" });
-  }
-
-  const parsed = projectFileSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: z.flattenError(parsed.error) });
-  }
+projectsRouter.put("/:id/files", ownedProject, async (req: ProjectRequest, res) => {
+  const input = parseBody(projectFileSchema, req.body, res);
+  if (!input) return;
 
   try {
-    res.json(await saveProjectFile(project.id, parsed.data));
+    const file = await saveProjectFile(req.project!.id, input);
+    if (!file) return res.status(404).json({ error: "NOT_FOUND" });
+    res.json(file);
   } catch (err) {
     if (err instanceof ProjectFilesLimitError) {
       return res.status(400).json({ error: "PROJECT_FILES_LIMIT" });
@@ -112,9 +100,9 @@ projectsRouter.put("/:id/files", async (req: AuthenticatedRequest, res) => {
   }
 });
 
-projectsRouter.delete("/:id/files/:fileId", async (req: AuthenticatedRequest, res) => {
-  const project = await getUserProject(req.params.id, req.userId!);
-  if (!project || !(await deleteProjectFile(project.id, req.params.fileId))) {
+projectsRouter.delete("/:id/files/:fileId", ownedProject, async (req: ProjectRequest, res) => {
+  // O arquivo também é conferido contra o projeto: fileId de outro projeto responde 404.
+  if (!(await deleteProjectFile(req.project!.id, req.params.fileId))) {
     return res.status(404).json({ error: "NOT_FOUND" });
   }
 

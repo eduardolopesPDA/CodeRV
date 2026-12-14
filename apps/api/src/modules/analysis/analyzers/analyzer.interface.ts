@@ -1,11 +1,14 @@
-export type AnalysisCategory = "bugs" | "seguranca" | "performance" | "legibilidade" | "boas_praticas";
+import type { Severity } from "@prisma/client";
+import type { AnalysisCategory } from "../categories";
+
+export type { AnalysisCategory };
 
 export interface StaticFinding {
   line: number;
   description: string;
   ruleId: string;
   category: AnalysisCategory;
-  severity: "BAIXA" | "MEDIA" | "ALTA";
+  severity: Severity;
 }
 
 export interface Analyzer {

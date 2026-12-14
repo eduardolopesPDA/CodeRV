@@ -1,14 +1,13 @@
+import type { Severity } from "@prisma/client";
 import { prisma } from "../../infra/prisma/client";
-import { AiAnalysisResult, runAiAnalysis } from "./ai/ai-analyzer";
-import type { ProjectContext } from "./ai/prompt";
-import type { ToolContext } from "./ai/tools";
+import { AiAnalysisInput, AiAnalysisResult, runAiAnalysis } from "./ai/ai-analyzer";
 import { getAnalyzerForLanguage } from "./analyzers";
 import type { StaticFinding } from "./analyzers/analyzer.interface";
 import { filterDuplicateAiFindings } from "./dedupe-ai-findings";
 
 export interface ReviewFinding {
   category: string;
-  severity: "BAIXA" | "MEDIA" | "ALTA";
+  severity: Severity;
   line: number | null;
   description: string;
   suggestion?: string | null;
@@ -16,18 +15,8 @@ export interface ReviewFinding {
   metadata?: { ruleId?: string; snippet?: string | null; lineCorrected?: boolean; recurring?: boolean };
 }
 
-export interface CreateAnalysisInput {
-  code: string;
-  language: string;
-  depth: "RAPIDA" | "PADRAO" | "DETALHADA";
-  categories: string[];
-  projectContext?: ProjectContext;
-  history?: ToolContext["history"];
-  // Pedir encurtações à IA (padrão: sim).
-  shortenings?: boolean;
-  // Pedir próximos passos à IA (padrão: sim).
-  nextSteps?: boolean;
-}
+// O mesmo que a IA recebe, menos os achados estáticos, que o pipeline produz.
+export type CreateAnalysisInput = Omit<AiAnalysisInput, "staticFindings">;
 
 // Pipeline de revisão sem persistência (linter + IA + deduplicação).
 // Usado por createAnalysis e pelo eval (apps/api/eval), para que ambos rodem o mesmo código.

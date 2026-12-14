@@ -19,6 +19,10 @@ import type { Project, ProjectInput } from "@/lib/api/types";
 import { getApiErrorMessage, getFieldError } from "@/lib/api/errors";
 import { useToast } from "@/components/ui/Toast";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import {
+  PROJECT_DESCRIPTION_MAX_CHARS,
+  PROJECT_NAME_MAX_CHARS,
+} from "@/lib/limits";
 
 export function ProjectsPage() {
   const { user } = useAuth();
@@ -231,6 +235,7 @@ function CreateProjectDialog({
               id={id}
               aria-describedby={describedBy}
               aria-invalid={invalid}
+              maxLength={PROJECT_NAME_MAX_CHARS}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ex.: API de pagamentos"
@@ -244,6 +249,7 @@ function CreateProjectDialog({
               id={id}
               aria-describedby={describedBy}
               rows={3}
+              maxLength={PROJECT_DESCRIPTION_MAX_CHARS}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Uma API que processa cobranças recorrentes."

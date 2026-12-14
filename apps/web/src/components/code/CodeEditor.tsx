@@ -1,7 +1,20 @@
-import { useRef, type ReactNode } from "react";
-import Editor, { type BeforeMount, type OnMount } from "@monaco-editor/react";
+import { Suspense, useRef, type ReactNode } from "react";
+import type { BeforeMount, OnMount } from "@monaco-editor/react";
 import { cn } from "@/lib/cn";
 import { Spinner } from "@/components/ui/Spinner";
+import { Editor } from "./MonacoEditors";
+
+/** Mostrado enquanto o Monaco carrega (o chunk dele e, depois, o próprio editor). */
+export function EditorLoading({ height }: { height?: string | number }) {
+  return (
+    <div
+      style={{ height }}
+      className="flex h-full w-full items-center justify-center bg-carbon-900"
+    >
+      <Spinner className="text-papaya-500" />
+    </div>
+  );
+}
 
 const MONACO_LANGUAGE_MAP: Record<string, string> = {
   javascript: "javascript",
@@ -107,46 +120,44 @@ export function CodeEditor({
           {toolbar}
         </div>
       ) : null}
-      <Editor
-        height={height}
-        language={monacoLanguageFor(language)}
-        value={value}
-        theme="coderv"
-        beforeMount={defineTheme}
-        onMount={handleMount}
-        onChange={(next) => onChange?.(next ?? "")}
-        loading={
-          <div className="flex h-full w-full items-center justify-center bg-carbon-900">
-            <Spinner className="text-papaya-500" />
-          </div>
-        }
-        options={{
-          ariaLabel:
-            ariaLabel ??
-            (editable
-              ? "Código para revisar. Ctrl+M faz a tecla Tab sair do editor."
-              : "Código analisado, somente leitura"),
-          readOnly: !editable,
-          minimap: { enabled: false },
-          fontSize: 13,
-          lineHeight: 21,
-          fontFamily:
-            "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-          fontLigatures: false,
-          padding: { top: 16, bottom: 16 },
-          scrollBeyondLastLine: false,
-          smoothScrolling: true,
-          cursorBlinking: "smooth",
-          renderLineHighlight: "all",
-          bracketPairColorization: { enabled: true },
-          guides: { indentation: true },
-          tabSize: 2,
-          wordWrap: "off",
-          overviewRulerLanes: 0,
-          folding: true,
-          lineNumbersMinChars: 3,
-        }}
-      />
+      <Suspense fallback={<EditorLoading height={height} />}>
+        <Editor
+          height={height}
+          language={monacoLanguageFor(language)}
+          value={value}
+          theme="coderv"
+          beforeMount={defineTheme}
+          onMount={handleMount}
+          onChange={(next) => onChange?.(next ?? "")}
+          loading={<EditorLoading />}
+          options={{
+            ariaLabel:
+              ariaLabel ??
+              (editable
+                ? "Código para revisar. Ctrl+M faz a tecla Tab sair do editor."
+                : "Código analisado, somente leitura"),
+            readOnly: !editable,
+            minimap: { enabled: false },
+            fontSize: 13,
+            lineHeight: 21,
+            fontFamily:
+              "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+            fontLigatures: false,
+            padding: { top: 16, bottom: 16 },
+            scrollBeyondLastLine: false,
+            smoothScrolling: true,
+            cursorBlinking: "smooth",
+            renderLineHighlight: "all",
+            bracketPairColorization: { enabled: true },
+            guides: { indentation: true },
+            tabSize: 2,
+            wordWrap: "off",
+            overviewRulerLanes: 0,
+            folding: true,
+            lineNumbersMinChars: 3,
+          }}
+        />
+      </Suspense>
       {editable ? (
         // No editor, Tab insere indentação; o atalho para sair não aparecia em lugar nenhum.
         <p className="border-t border-line bg-surface/60 px-3 py-1.5 text-[11px] text-subtle">

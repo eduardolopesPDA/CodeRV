@@ -18,15 +18,3 @@ export function Surface({
     />
   );
 }
-
-export function Panel({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn(
-        "rounded-card border border-line bg-surface/70 backdrop-blur-sm",
-        className,
-      )}
-      {...props}
-    />
-  );
-}

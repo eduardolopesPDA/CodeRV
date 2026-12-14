@@ -1,3 +1,4 @@
+import { FILES_MAX_COUNT, FILES_MAX_TOTAL_CHARS } from "@/lib/limits";
 import { ApiError } from "./client";
 
 const CODE_MESSAGES: Record<string, string> = {
@@ -16,8 +17,7 @@ const CODE_MESSAGES: Record<string, string> = {
   AI_TRUNCATED: "A resposta da IA ficou longa demais. Tente um trecho menor.",
   AI_PROVIDER_UNAVAILABLE:
     "O provedor de IA está instável agora. Tente de novo em instantes.",
-  PROJECT_FILES_LIMIT:
-    "Limite de arquivos-chave atingido: até 5 arquivos e 40 mil caracteres somados.",
+  PROJECT_FILES_LIMIT: `Limite de arquivos-chave atingido: até ${FILES_MAX_COUNT} arquivos e ${FILES_MAX_TOTAL_CHARS / 1000} mil caracteres somados.`,
   AI_GLOBAL_LIMIT:
     "O CodeRV atingiu o limite de análises desta hora. Tente mais tarde.",
   TOO_MANY_AI_REQUESTS:
@@ -58,13 +58,4 @@ export function getFieldError(
     return error.fieldErrors[field]?.[0];
   }
   return undefined;
-}
-
-export function isAiError(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    ["AI_TIMEOUT", "AI_PROVIDER_RATE_LIMITED", "AI_NOT_CONFIGURED"].includes(
-      error.code ?? "",
-    )
-  );
 }

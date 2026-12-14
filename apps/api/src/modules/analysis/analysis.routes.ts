@@ -1,10 +1,14 @@
 import { NextFunction, Response, Router } from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
+import { Depth } from "@prisma/client";
 import { z } from "zod";
 import { AuthenticatedRequest, requireAuth } from "../auth/auth.middleware";
-import { getUserProject } from "../projects/projects.service";
+import { parseBody } from "../../infra/validation";
+import { ProjectRequest, requireOwnedProject } from "../projects/project-access";
 import { AiRefusalError, AiTruncatedError } from "./ai/llm-client";
+import { ANALYSIS_CATEGORIES } from "./categories";
+import { AI_CALLS_PER_WINDOW, AI_WINDOW_MINUTES, MAX_CODE_LENGTH } from "./limits";
 import { createAnalysis, getUserAnalysis, listProjectAnalyses } from "./analysis.service";
 
 function respondToKnownAiError(err: unknown, res: Response): boolean {
@@ -48,8 +52,8 @@ const globalAiRateLimiter = rateLimit({
 });
 
 const aiCallRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 15,
+  windowMs: AI_WINDOW_MINUTES * 60 * 1000,
+  limit: AI_CALLS_PER_WINDOW,
   standardHeaders: true,
   legacyHeaders: false,
   // Por usuário logado; sem usuário, por IP (ipKeyGenerator agrupa IPv6 por bloco, para não
@@ -61,9 +65,7 @@ const aiCallRateLimiter = rateLimit({
 export const projectAnalysesRouter = Router({ mergeParams: true });
 projectAnalysesRouter.use(requireAuth);
 
-const categorySchema = z.enum(["bugs", "seguranca", "performance", "legibilidade", "boas_praticas"]);
-
-const MAX_CODE_LENGTH = 50_000;
+const categorySchema = z.enum(ANALYSIS_CATEGORIES);
 
 const SUPPORTED_LANGUAGES = ["javascript", "typescript", "python", "java", "go", "rust", "php", "csharp"] as const;
 
@@ -73,36 +75,31 @@ const createAnalysisSchema = z.object({
     .min(1)
     .max(MAX_CODE_LENGTH, `O código não pode ultrapassar ${MAX_CODE_LENGTH} caracteres por análise`),
   language: z.enum(SUPPORTED_LANGUAGES),
-  depth: z.enum(["RAPIDA", "PADRAO", "DETALHADA"]),
+  depth: z.enum(Depth),
   categories: z.array(categorySchema).min(1, "Escolha pelo menos uma categoria"),
   shortenings: z.boolean().default(true),
   nextSteps: z.boolean().default(true),
 });
 
-projectAnalysesRouter.get("/", async (req: AuthenticatedRequest, res) => {
-  const project = await getUserProject(req.params.projectId, req.userId!);
-  if (!project) return res.status(404).json({ error: "NOT_FOUND" });
+const ownedProject = requireOwnedProject("projectId");
 
-  res.json(await listProjectAnalyses(project.id));
+projectAnalysesRouter.get("/", ownedProject, async (req: ProjectRequest, res) => {
+  res.json(await listProjectAnalyses(req.project!.id));
 });
 
 // Dono e corpo são conferidos antes dos limitadores: requisição inválida ou para projeto alheio
 // não conta na cota. Antes, contava, e 4 contas novas com 15 requisições inválidas cada
 // esgotavam o teto global (60/h) e deixavam todos os usuários sem IA, sem gastar nada.
-async function validateCreateAnalysis(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  const project = await getUserProject(req.params.projectId, req.userId!);
-  if (!project) return res.status(404).json({ error: "NOT_FOUND" });
-
-  const parsed = createAnalysisSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: z.flattenError(parsed.error) });
-  }
-  res.locals.analysisInput = parsed.data;
+function validateCreateAnalysis(req: ProjectRequest, res: Response, next: NextFunction) {
+  const input = parseBody(createAnalysisSchema, req.body, res);
+  if (!input) return;
+  res.locals.analysisInput = input;
   next();
 }
 
 projectAnalysesRouter.post(
   "/",
+  ownedProject,
   validateCreateAnalysis,
   aiCallRateLimiter,
   globalAiRateLimiter,

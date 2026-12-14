@@ -1,6 +1,6 @@
 # Code Reviewer — Notas do projeto
 
-Resumo do que foi construído e decidido, para retomar o trabalho mesmo sem o histórico da conversa. Data da última sessão: 2026-11-23.
+Resumo do que foi construído e decidido, para retomar o trabalho mesmo sem o histórico da conversa. Data da última sessão: 2026-12-14.
 
 ## O que é o projeto
 
@@ -34,29 +34,30 @@ npm run dev:web    # roda o front na porta 5173 (a partir da raiz)
 **Cuidados conhecidos**:
 - Reiniciar os servidores várias vezes seguidas às vezes deixa processos `node` "zumbis" presos em portas antigas (erro `EADDRINUSE` silencioso). Se a API ou o front parecerem estar rodando código antigo, mate os processos `node.exe` órfãos e suba de novo.
 - No Windows, `prisma generate` falha com `EPERM ... query_engine-windows.dll.node` se houver uma API rodando (ela segura o arquivo do engine). Pare a API antes de gerar o client.
-- `prisma migrate dev` não roda em terminal não interativo; para criar uma migração nesse caso, gere o SQL com `prisma migrate diff --from-schema-datamodel <schema antigo> --to-schema-datamodel prisma/schema.prisma --script`, salve em `prisma/migrations/<timestamp>_<nome>/migration.sql` e aplique com `prisma migrate deploy`.
+- `prisma migrate dev` não roda em terminal não interativo; para criar uma migração nesse caso, gere o SQL com `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` (Prisma 7), salve em `prisma/migrations/<timestamp>_<nome>/migration.sql` e aplique com `prisma migrate deploy`.
 
 ## Modelo de dados
 
-`User` → `Project` (dono direto via `userId`) → `Analysis` → `Finding`.
+`User` → `Project` (dono direto via `userId`) → `Analysis` → `Finding`, e `Project` → `ProjectFile`.
 
-- `Analysis` guarda `code`, `language`, `depth` (`RAPIDA`/`PADRAO`/`DETALHADA`), `categories`, `durationMs` (tempo total, linter + IA) e `aiUsage` (modelo, tokens de entrada/saída/cache e custo estimado, calculado e gravado na hora da análise). Os dois últimos são nulos em análises feitas antes de 2026-12-13.
+- `Project` tem `name` (até 100 caracteres), `description` (até 500) e `context` (até 4.000, enviado à IA). `ProjectFile` são os arquivos-chave (`path` único por projeto; até 5, 15.000 caracteres cada, 40.000 no total).
+- `Analysis` guarda `code`, `language`, `depth` (`RAPIDA`/`PADRAO`/`DETALHADA`), `categories`, `durationMs` (tempo total, linter + IA) e `aiUsage` (modelo, tokens de entrada/saída/cache e custo estimado, calculado e gravado na hora da análise). Os dois últimos são nulos em análises feitas antes de 2026-12-13. `shortenings` e `nextSteps` (JSON) ficam `null` quando o usuário desligou a opção ou em análises antigas, e `[]` quando nada passou na validação.
 - `Finding` tem `category`, `severity` (`BAIXA`/`MEDIA`/`ALTA`), `line` (`Int?` — `null` = arquivo todo), `description`, `suggestion?`, `source` (`STATIC_ANALYSIS`/`AI`) e `metadata` (o `ruleId` do linter, para achados estáticos).
 
 ## Módulos do backend (`apps/api/src/modules`)
 
 - `auth`: registro/login/logout/me, senha com bcrypt, JWT em **cookie httpOnly** (não em localStorage — migrado por segurança, não reverter).
-- `projects`: CRUD de projetos do usuário (só `name` e `description`). Acesso por `getUserProject(id, userId)`, que responde 404 tanto para projeto inexistente quanto de outro usuário.
+- `projects`: projetos do usuário, com contexto e arquivos-chave. O middleware `requireOwnedProject` (`project-access.ts`) busca o projeto com `getUserProject(id, userId)` e responde 404 tanto para projeto inexistente quanto de outro usuário. Gravar arquivo-chave trava a linha do projeto (`SELECT ... FOR UPDATE`) para os limites valerem com gravações simultâneas.
 - `analysis`: o núcleo.
   - `analyzers/`: interface `Analyzer` com `EslintAnalyzer` (só `javascript`, via API do ESLint) e `RuffAnalyzer` (`python`, via subprocess — degrada graciosamente se o binário `ruff` não estiver instalado). Ambos devolvem `line` numérico.
-  - `ai/`: `prompt.ts` (revisor genérico; numera as linhas do código para a IA acertar `line` e pede respostas em pt-BR), `schema.ts` (schema Zod em `zod/v4` enviado como `output_config.format`; em `ai-analyzer.ts`, `line` inválida vira `null` em vez de derrubar a análise), `llm-client.ts`, `ai-analyzer.ts`.
+  - `ai/`: integração com o Claude: prompt, schema, loop com ferramentas, ancoragem, encurtações e próximos passos. A lista de arquivos e o papel de cada um estão no `CLAUDE.md`.
   - `dedupe-ai-findings.ts`: descarta achado da IA com mesma **linha e categoria** de um achado estático.
   - Endpoints: `POST /projects/:id/analyses`, `GET /projects/:id/analyses` (resumo para o histórico, com contagem por severidade e sem o código) e `GET /analyses/:id`.
   - Linguagens aceitas: lista fixa em `analysis.routes.ts` (JavaScript, TypeScript, Python, Java, Go, Rust, PHP, C#), espelhada em `LANGUAGES` no front.
 
 ## Segurança
 
-Revisão anterior corrigiu IDOR, falta de error handler global (`express-async-errors` + middleware), race conditions (captura de `P2002` do Prisma), JWT sem allow-list de algoritmo e migrou o JWT para cookie `httpOnly`.
+Revisão anterior corrigiu IDOR, falta de error handler global (hoje o Express 5 repassa sozinho ao `error-handler.ts` os erros de handlers `async`), race conditions (captura de `P2002` do Prisma), JWT sem allow-list de algoritmo e migrou o JWT para cookie `httpOnly`.
 
 Limites que precisam ser mantidos ao mexer na análise: 50k caracteres por código enviado, rate limiting nos endpoints de IA (15 / 15 min por usuário e teto global por hora, `AI_GLOBAL_HOURLY_LIMIT`, padrão 60), timeout de 60s na chamada à LLM. O teto global existe porque cada análise gasta créditos da Anthropic e qualquer pessoa pode criar contas.
 
@@ -69,15 +70,16 @@ Qualquer endpoint novo que toque projetos/análises precisa filtrar pelo dono (`
 - Erros: 429 → `AI_PROVIDER_RATE_LIMITED`; timeout ou prazo de 75s → `AI_TIMEOUT`; credencial ausente ou inválida → `AI_NOT_CONFIGURED`; `stop_reason: "refusal"` → `AI_REFUSED`; resposta cortada no limite de tokens → `AI_TRUNCATED`; 5xx/529 da Anthropic depois dos retries → `AI_PROVIDER_UNAVAILABLE`; teto global → `AI_GLOBAL_LIMIT`.
 - Mesmo com JSON garantido, o filtro de duplicatas contra o linter (`dedupe-ai-findings.ts`) continua: ele é a garantia determinística de não repetir achados.
 - Chave (`ANTHROPIC_API_KEY`) fica em `apps/api/.env`. **Nunca cole chaves de API direto no chat**, edite o `.env` direto. A API é pré-paga: sem créditos, as chamadas falham.
-- Spike de 2026-12-13 (tools + JSON + contexto, ainda não implementado no app): ver §15 de `docs/specs/coderv-com-claude.md`.
+- Spec `docs/specs/coderv-com-claude.md` implementada (passos 1 a 8: eval, troca da Groq, loop, ferramentas, contexto, histórico, encurtações e próximos passos); o spike de 2026-12-13 está no §15.
 
 ## Frontend
 
 - Autenticação via cookie httpOnly (contexto `AuthContext`, checa sessão com `GET /auth/me` no boot; a resposta vem como `{ user }`).
-- Projeto tem duas abas: **Revisão** (editor + configuração + resultado da rodada atual) e **Histórico** (lista vinda da API; cada item abre o código salvo em modo somente leitura + achados).
+- Projeto tem três abas: **Revisão** (editor + configuração + resultado da rodada atual), **Histórico** (lista vinda da API; cada item abre o código salvo em modo somente leitura + achados) e **Contexto** (descrição e arquivos-chave enviados à IA, com o aviso de privacidade).
+- O Monaco é empacotado pelo Vite e carregado sob demanda (`components/code/monaco.ts` e `MonacoEditors.tsx`); até 2026-12-14 vinha da CDN jsDelivr.
 - Só o rascunho do editor fica em `localStorage`.
 - Design: inspirado na paleta da McLaren F1 — preto (`carbon`) como fundo do app inteiro, laranja "papaya" como cor de destaque/botões. Sem elementos temáticos de corrida (só a paleta de cores).
-- Componentes reutilizáveis: `Button` (pílula, variantes; `buttonVariants()` para estilizar links sem aninhar `<button>` em `<a>`) e `Surface`/`Panel` (superfícies escuras com borda, sempre `<div>`).
+- Componentes reutilizáveis: `Button` (pílula, variantes; `buttonVariants()` para estilizar links sem aninhar `<button>` em `<a>`) e `Surface` (superfície escura com borda, sempre `<div>`).
 
 ## Simplificação (2026-11-23)
 
@@ -97,12 +99,14 @@ Quatro frentes (segurança, bugs, qualidade, telas e acessibilidade), cada uma c
 - **Ficou para depois** (decisão do dono): rodar analisadores e `type_check` num `worker_thread` com timeout (tipos patológicos ainda podem demorar no event loop); o teto global (60/h) é igual ao máximo de um só usuário (15 a cada 15 min), então um usuário legítimo sozinho ainda pode esgotá-lo; o 409 `EMAIL_IN_USE` no cadastro continua (só ficou mais lento de explorar).
 - **Lote 2, bugs (branch `fix/bugs`)**: validação de encurtações enxergava só os 20 primeiros erros do TypeScript; encurtação de bloco repetido ia sempre para a primeira cópia; achados do linter ignoravam as categorias pedidas (decisão do dono: filtrar; o eval pede as 5, então não muda); análise sem categoria era enviada e voltava com a mensagem em inglês do Zod; "Nada encontrado em" mostrava as chaves (`seguranca`); troca de sessão no mesmo navegador mostrava por um instante o cache do usuário anterior.
 - **Lote 3, acessibilidade (branch `fix/acessibilidade`)**: contraste (texto escuro nos botões laranja, decisão do dono a partir de capturas antes/depois; `text-subtle` a 55%; bordas de controles `carbon-400`; números de linha do editor), foco preso em diálogos e na gaveta do celular (`lib/focus.ts`), troca de aba sem remontar a página e foco no título ao trocar de página, setas na profundidade e no menu, retorno durante a análise e resultado que não some ao trocar de aba (`lastAnalysisId` no rascunho), nomes do Monaco e dica do Ctrl+M, erros de campo anunciados, toasts de erro fixos com "Fechar", confirmação antes de remover arquivo-chave e limpar o editor (decisão do dono: diálogo, não "Desfazer"), origem "Linter"/"IA" com um nome só, títulos e landmarks.
-- **Lote 4 (qualidade e docs)**: pendente. Depois deles, a funcionalidade de gerar spec a partir dos achados (decidida em 2026-12-14: para agente de IA, modelo fixo sem IA, com os itens que o usuário marcar).
+- **Lote 4, qualidade e docs (branch `chore/qualidade`)**: testes do filtro de duplicatas e do cálculo de custo; código morto removido do front; uma lista só de categorias, com severidade e profundidade vindas do Prisma; limites num lugar só em cada app; middleware `requireOwnedProject` e `parseBody` (o teste de mutação sem o filtro de dono derrubou os 10 testes de IDOR); rascunho da Revisão tipado. Mais quatro correções: CORS só para as origens de `WEB_ORIGIN` (lista separada por vírgula; antes, qualquer `localhost:porta` passava sempre que o `NODE_ENV` não fosse `production`, e em produção a API agora não sobe sem a variável); gravações simultâneas de arquivos-chave furavam o limite de 5 (reproduzido: 10 de uma vez passavam); nome e descrição do projeto sem teto; Monaco vindo da CDN. Também: timeout maior nos testes da API, porque a primeira checagem de tipos levou de 8 a 15 s com pouca memória livre.
+- **Ficou para depois no lote 4** (decisão do dono): paginar e excluir revisões do histórico; o teto global de IA continua igual ao máximo de um usuário; analisadores num `worker_thread`.
+- Depois dos lotes, a funcionalidade de gerar spec a partir dos achados (decidida em 2026-12-14: para agente de IA, modelo fixo sem IA, com os itens que o usuário marcar).
 
 ## Possíveis próximos passos
 
-- **Esteira de CI** (2026-12-13, branch `ci/esteira`, plano em `docs/specs/esteira-ci.md`): `.nvmrc` (Node 26), Prettier, ESLint, Vitest (testes unitários da API, integração das rotas com Postgres real e IDOR, lógica pura do front), `ci.yml` (segredos, lint, api, web, auditoria), eval manual (`eval.yml`) e Dependabot. A auditoria obrigou a atualizar `bcrypt` 6, Zod 4 e React Router 7 e a forçar `dompurify` 3.5. Achados no caminho: o Ruff não estava instalado na máquina de desenvolvimento, então a análise estática de Python nunca rodou localmente (nem no eval); o editor carrega o Monaco de uma CDN em tempo de execução. Telas conferidas pelo dono com o React Router 7 (2026-12-13). Proteção da `main` (2026-12-14): o GitHub só aplica rulesets em repositório privado nos planos pagos (Pro/Team); o dono decidiu não assinar por ora, então a `main` não tem regra e o combinado é só fazer merge com os 5 checks verdes. Dependabot (2026-12-14, PR #18): não propõe mais versões principais de pacotes npm; elas viram tarefa planejada.
-- **Em andamento** (pausa em 2026-12-13): migração para o Claude Haiku 5.5 com contexto do projeto, encurtações, próximos passos e tools escolhidas pela IA. Spec: `docs/specs/coderv-com-claude.md` (substitui `docs/specs/ia-tools-e-loops.md`).
+- **Esteira de CI** (2026-12-13, branch `ci/esteira`, plano em `docs/specs/esteira-ci.md`): `.nvmrc` (Node 26), Prettier, ESLint, Vitest (testes unitários da API, integração das rotas com Postgres real e IDOR, lógica pura do front), `ci.yml` (segredos, lint, api, web, auditoria), eval manual (`eval.yml`) e Dependabot. A auditoria obrigou a atualizar `bcrypt` 6, Zod 4 e React Router 7 e a forçar `dompurify` 3.5. Achados no caminho: o Ruff não estava instalado na máquina de desenvolvimento, então a análise estática de Python nunca rodou localmente (nem no eval); o editor carregava o Monaco de uma CDN em tempo de execução (resolvido no lote 4). Telas conferidas pelo dono com o React Router 7 (2026-12-13). Proteção da `main` (2026-12-14): o GitHub só aplica rulesets em repositório privado nos planos pagos (Pro/Team); o dono decidiu não assinar por ora, então a `main` não tem regra e o combinado é só fazer merge com os 5 checks verdes. Dependabot (2026-12-14, PR #18): não propõe mais versões principais de pacotes npm; elas viram tarefa planejada.
+- **Migração para o Claude Haiku 5.5** com contexto do projeto, encurtações, próximos passos e tools escolhidas pela IA: concluída em 2026-12-14 (passo 8, PR #20). Spec: `docs/specs/coderv-com-claude.md` (substitui `docs/specs/ia-tools-e-loops.md`). Histórico:
   - Feito: spike (§15 da spec); passo 2 (troca da Groq pelo Claude); passo 1 (eval em `apps/api/eval`, resultados em `.claude/hillclimb/review/`); passo 3 (loop com `find_text`, ancoragem por `snippet` e rodada de correção); passo 4 (`type_check` em TS/JS e `check_package` via OSV.dev em JS/TS/Python); passo 5 (contexto do projeto: `Project.context`, `ProjectFile`, aba Contexto, bloco `<contexto_do_projeto>` no system com ponto de cache); passo 6 (`project_history` e selo "Recorrente"). Fora do plano, mas pedidos: tempo, tokens e custo visíveis para o usuário; teto global de análises por hora.
   - Eval (20 casos × 3 repetições): base → v1 = iscas ok 83% → 96,5%, recall 99% → 100%, linha exata 93% → 98%. A IA não chamou `find_text` nenhuma vez: o ganho veio do "confirme antes de reportar" e do `snippet` obrigatório. v1 → v2 (passo 4): sem diferença fora do ruído (iscas ok 96,5% → 96,5%, recall 100% → 100%, linha exata 98% → 96,7%, casos limpos 100% → 89%, um único achado a mais em 9 execuções); custo mediano US$ 0,00073 → 0,00088 (+20%, pelas definições das ferramentas no prompt). A IA não chamou nenhuma ferramenta no eval, que roda em PADRÃO e não tem casos que dependam do compilador ou de versões de pacotes; em teste manual no DETALHADO ela usou `type_check` e `check_package` sozinha. v2 → v3 (passo 5, eval sem contexto): iscas ok 96,5% → 93% (−3,5 ±4,7, ruído), resto igual; custo mediano US$ 0,00088 → 0,00060 (−32%) porque o prefixo (tools + system) passou a vir do cache em 55 de 60 análises. Em teste manual com contexto, a IA citou a convenção do projeto (centavos, não float) e o express do package.json. v3 → v4 (passo 6, eval sem histórico): tudo dentro do ruído. Atenção: de v1 para v4 os casos limpos caíram de 100% para 78% (−22 ±22) e a linha exata de 98% para 94%; as falhas são sempre achados MÉDIOS especulativos (calibração de severidade, pendente desde a base), sem ferramenta envolvida.
   - Casos limpos (investigado em 2026-12-13): não pioravam a cada versão. A IA faz sempre as mesmas suspeitas nos 3 casos limpos (validação de `quantidade`, `pagina = Infinity`, argumentos do `debounce`); só a severidade oscila entre BAIXA e MÉDIA. Execuções com achado MÉDIO, de 9: base 2, v1 0, v2 1, v3 1, v4 2. Com 3 casos, o IC 95% de `limpo_ok` era ±48 pontos: a régua não enxergava nada. Foram adicionados 5 casos limpos (25 casos, 8 limpos).
@@ -118,4 +122,4 @@ Quatro frentes (segurança, bugs, qualidade, telas e acessibilidade), cada uma c
   - Comando do eval: `npx tsx --env-file=apps/api/.env apps/api/eval/run-eval.mjs --flow .claude/hillclimb/review --variant vN --model claude-haiku-5-5 --reps 6 --timeout-s 120`. Para aumentar as repetições de uma variante já rodada, rode de novo com `--reps` maior: o runner só executa as que faltam. Ao colar dois comandos de uma vez no Claude Code, não ponha `!` na segunda linha (o shell inverte o código de saída).
 - Excluir revisões do histórico e paginar a lista (hoje devolve todas).
 - ESLint para TypeScript (hoje TS só passa pela IA).
-- Mostrar os nomes das categorias com acento na mensagem "Nada encontrado em ..." (hoje mostra a chave crua, ex. `seguranca`).
+- Gerar spec a partir dos achados (decidido em 2026-12-14; desenho a apresentar antes de codar).

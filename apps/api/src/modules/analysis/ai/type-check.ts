@@ -9,6 +9,11 @@ import ts from "typescript";
 
 export type CheckedLanguage = "typescript" | "javascript";
 
+/** Linguagens em que dá para checar tipos (ferramenta type_check e validação das encurtações). */
+export function isTypeCheckable(language: string): language is CheckedLanguage {
+  return language === "typescript" || language === "javascript";
+}
+
 export interface TypeDiagnostic {
   line: number;
   code: number;

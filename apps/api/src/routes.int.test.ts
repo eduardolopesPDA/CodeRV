@@ -115,6 +115,24 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
   });
 
   describe("limites do contexto e dos arquivos-chave", () => {
+    it("nome acima de 100, nome em branco e descrição acima de 500 caracteres são recusados", async () => {
+      const longName = await dono
+        .post("/projects")
+        .send({ name: "x".repeat(101) })
+        .expect(400);
+      expect(longName.body.error.fieldErrors.name).toEqual(["O nome pode ter até 100 caracteres."]);
+      const blank = await dono.post("/projects").send({ name: "   " }).expect(400);
+      expect(blank.body.error.fieldErrors.name).toEqual(["Dê um nome ao projeto."]);
+      await dono
+        .patch(`/projects/${projectId}`)
+        .send({ description: "x".repeat(501) })
+        .expect(400);
+      await dono
+        .post("/projects")
+        .send({ name: "x".repeat(100), description: "x".repeat(500) })
+        .expect(201);
+    });
+
     it("contexto acima de 4.000 caracteres é recusado, no formato de erro que o front lê", async () => {
       const response = await dono
         .patch(`/projects/${projectId}`)
@@ -164,6 +182,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
       }
       const sixth = await dono.put(`/projects/${id}/files`).send({ path: "p6.txt", content: "ok" }).expect(400);
       expect(sixth.body.error).toBe("PROJECT_FILES_LIMIT");
+    });
+
+    it("gravações simultâneas não furam o limite de arquivos", async () => {
+      const id = (await dono.post("/projects").send({ name: "Corrida" }).expect(201)).body.id;
+      const responses = await Promise.all(
+        Array.from({ length: 10 }, (_, n) =>
+          dono.put(`/projects/${id}/files`).send({ path: `c${n}.txt`, content: "ok" })
+        )
+      );
+      expect(responses.map((r) => r.status).sort()).toEqual([...Array(5).fill(200), ...Array(5).fill(400)]);
+      const files = (await dono.get(`/projects/${id}/files`).expect(200)).body;
+      expect(files).toHaveLength(5);
     });
   });
 

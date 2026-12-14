@@ -6,18 +6,10 @@ import express from "express";
 import { analysisRouter, projectAnalysesRouter } from "./modules/analysis/analysis.routes";
 import { authRouter } from "./modules/auth/auth.routes";
 import { projectsRouter } from "./modules/projects/projects.routes";
+import { parseAllowedOrigins } from "./infra/allowed-origins";
 import { errorHandler } from "./infra/error-handler";
 
-const WEB_ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:5173";
-const LOCALHOST_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/;
-
-function isAllowedOrigin(origin: string): boolean {
-  if (origin === WEB_ORIGIN) return true;
-  // Em desenvolvimento, o Vite pode subir em outra porta se a padrão estiver ocupada;
-  // aceitar qualquer localhost evita CORS quebrar só por causa disso.
-  if (process.env.NODE_ENV !== "production" && LOCALHOST_ORIGIN.test(origin)) return true;
-  return false;
-}
+const allowedOrigins = parseAllowedOrigins(process.env.WEB_ORIGIN, process.env.NODE_ENV);
 
 export const app = express();
 // Atrás de um proxy (ex.: Render, Nginx), req.ip seria o do proxy e os limites por IP do /auth
@@ -29,7 +21,8 @@ if (process.env.TRUST_PROXY) {
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || isAllowedOrigin(origin)) {
+      // Sem Origin: não é um fetch de outra origem (curl, supertest, healthcheck).
+      if (!origin || allowedOrigins.has(origin)) {
         callback(null, true);
       } else {
         callback(Object.assign(new Error("Not allowed by CORS"), { status: 403 }));
