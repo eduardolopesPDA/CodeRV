@@ -8,6 +8,7 @@ import {
 import { FileCode2, Eraser, Sparkles } from "lucide-react";
 import { CodeEditor } from "@/components/code/CodeEditor";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { analysisApi } from "@/lib/api/analysis";
 import { getApiErrorMessage } from "@/lib/api/errors";
@@ -85,6 +86,7 @@ export function AnalysisPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [draft, setDraft] = useState<DraftState>(() => loadDraft(project.id));
+  const [confirmClear, setConfirmClear] = useState(false);
 
   function patchDraft(patch: Partial<DraftState>) {
     setDraft((previous) => {
@@ -249,14 +251,7 @@ export function AnalysisPage() {
                 size="sm"
                 variant="ghost"
                 disabled={codeLength === 0}
-                onClick={() => {
-                  clearDraft(project.id);
-                  setDraft((previous) => ({
-                    ...previous,
-                    code: "",
-                    filePath: "",
-                  }));
-                }}
+                onClick={() => setConfirmClear(true)}
               >
                 <Eraser className="h-3.5 w-3.5" />
                 Limpar
@@ -274,6 +269,19 @@ export function AnalysisPage() {
               />
             </>
           }
+        />
+
+        <ConfirmDialog
+          open={confirmClear}
+          title="Limpar o editor?"
+          description="O código e o rascunho salvo neste navegador serão apagados. Não dá para desfazer."
+          confirmLabel="Limpar"
+          onCancel={() => setConfirmClear(false)}
+          onConfirm={() => {
+            clearDraft(project.id);
+            setDraft((previous) => ({ ...previous, code: "", filePath: "" }));
+            setConfirmClear(false);
+          }}
         />
 
         {analysis ? (

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, FolderOpen, Info, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Spinner";
@@ -172,6 +173,8 @@ function FilesSection({ projectId }: { projectId: string }) {
       ),
   });
 
+  const [fileToRemove, setFileToRemove] = useState<ProjectFile | null>(null);
+
   const deleteMutation = useMutation({
     mutationFn: (file: ProjectFile) =>
       projectsApi.deleteFile(projectId, file.id),
@@ -259,7 +262,7 @@ function FilesSection({ projectId }: { projectId: string }) {
                   deleteMutation.isPending &&
                   deleteMutation.variables?.id === file.id
                 }
-                onClick={() => deleteMutation.mutate(file)}
+                onClick={() => setFileToRemove(file)}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
@@ -339,6 +342,21 @@ function FilesSection({ projectId }: { projectId: string }) {
           </Button>
         </div>
       </div>
+      <ConfirmDialog
+        open={fileToRemove !== null}
+        title="Remover arquivo-chave?"
+        description={
+          fileToRemove
+            ? `O arquivo ${fileToRemove.path} deixa de ser enviado à IA nas próximas análises. Não dá para desfazer.`
+            : ""
+        }
+        confirmLabel="Remover"
+        onCancel={() => setFileToRemove(null)}
+        onConfirm={() => {
+          if (fileToRemove) deleteMutation.mutate(fileToRemove);
+          setFileToRemove(null);
+        }}
+      />
     </Surface>
   );
 }
