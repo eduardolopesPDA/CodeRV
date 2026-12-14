@@ -100,6 +100,22 @@ describe("validateShortenings", () => {
     expect(rejected[0].reason).toContain("sobrepõe");
   });
 
+  it("bloco repetido: cada sugestão vai para uma cópia diferente", () => {
+    const bloco = "  if (x === true) {\n    return 1;\n  }";
+    const repetido = `function a(x: boolean) {\n${bloco}\n  return 0;\n}\nfunction b(x: boolean) {\n${bloco}\n  return 0;\n}\n`;
+    const { accepted, rejected } = validateShortenings(
+      repetido,
+      "typescript",
+      [s("primeira", bloco, "  if (x) return 1;"), s("segunda", bloco, "  if (x) return 1;")],
+      5
+    );
+    expect(rejected).toEqual([]);
+    expect(accepted.map((a) => [a.lineStart, a.lineEnd])).toEqual([
+      [2, 4],
+      [8, 10],
+    ]);
+  });
+
   it("respeita o máximo da profundidade", () => {
     const { accepted, rejected } = validateShortenings(
       code,

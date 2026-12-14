@@ -25,19 +25,28 @@ function normalizedLines(text: string): string[] {
   return lines;
 }
 
-// Posição (1-based) do trecho no código, comparando linha a linha sem espaços nas pontas.
-// Não confiamos em linha informada pela IA.
-function locate(codeLines: string[], before: string): { lineStart: number; lineEnd: number } | null {
+interface LineRange {
+  lineStart: number;
+  lineEnd: number;
+}
+
+// Todas as posições (1-based) do trecho no código, comparando linha a linha sem espaços nas pontas.
+// Não confiamos em linha informada pela IA. Código repetido (caso típico de encurtação) aparece
+// mais de uma vez, e cada cópia pode receber a sua sugestão.
+function locateAll(codeLines: string[], before: string): LineRange[] {
   const target = normalizedLines(before);
-  if (target.length === 0) return null;
+  if (target.length === 0) return [];
   const trimmed = codeLines.map((line) => line.trim());
+  const found: LineRange[] = [];
   for (let start = 0; start + target.length <= trimmed.length; start++) {
     if (target.every((line, offset) => trimmed[start + offset] === line)) {
-      return { lineStart: start + 1, lineEnd: start + target.length };
+      found.push({ lineStart: start + 1, lineEnd: start + target.length });
     }
   }
-  return null;
+  return found;
 }
+
+const overlaps = (a: LineRange, b: LineRange) => a.lineStart <= b.lineEnd && b.lineStart <= a.lineEnd;
 
 const compactLength = (text: string) => text.replace(/\s+/g, "").length;
 
@@ -71,8 +80,8 @@ export function validateShortenings(
   for (const shortening of shortenings) {
     const reject = (reason: string) => rejected.push({ shortening, reason });
 
-    const position = locate(codeLines, shortening.before);
-    if (!position) {
+    const positions = locateAll(codeLines, shortening.before);
+    if (positions.length === 0) {
       reject('o trecho "antes" não aparece no código');
       continue;
     }
@@ -80,7 +89,9 @@ export function validateShortenings(
       reject('o trecho "depois" não é menor que o "antes"');
       continue;
     }
-    if (accepted.some((other) => position.lineStart <= other.lineEnd && other.lineStart <= position.lineEnd)) {
+    // A primeira cópia que ainda não tem encurtação.
+    const position = positions.find((candidate) => !accepted.some((other) => overlaps(candidate, other)));
+    if (!position) {
       reject("sobrepõe outra encurtação");
       continue;
     }
