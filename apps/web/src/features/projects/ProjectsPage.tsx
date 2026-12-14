@@ -198,13 +198,20 @@ function CreateProjectDialog({
           <Button variant="ghost" onClick={onClose} disabled={saving}>
             Cancelar
           </Button>
-          <Button onClick={() => void handleSubmit()} loading={saving}>
+          <Button type="submit" form="novo-projeto" loading={saving}>
             Criar projeto
           </Button>
         </>
       }
     >
-      <div className="space-y-4">
+      <form
+        id="novo-projeto"
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void handleSubmit();
+        }}
+      >
         {error ? (
           <p className="rounded-field border border-sev-alta-line bg-sev-alta-soft px-3 py-2 text-[13px] text-sev-alta">
             {error}
@@ -222,7 +229,6 @@ function CreateProjectDialog({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ex.: API de pagamentos"
-              autoFocus
             />
           )}
         </Field>
@@ -238,7 +244,7 @@ function CreateProjectDialog({
             />
           )}
         </Field>
-      </div>
+      </form>
     </Dialog>
   );
 }
