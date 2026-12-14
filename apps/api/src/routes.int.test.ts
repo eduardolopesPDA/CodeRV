@@ -115,6 +115,24 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
   });
 
   describe("limites do contexto e dos arquivos-chave", () => {
+    it("nome acima de 100, nome em branco e descrição acima de 500 caracteres são recusados", async () => {
+      const longName = await dono
+        .post("/projects")
+        .send({ name: "x".repeat(101) })
+        .expect(400);
+      expect(longName.body.error.fieldErrors.name).toEqual(["O nome pode ter até 100 caracteres."]);
+      const blank = await dono.post("/projects").send({ name: "   " }).expect(400);
+      expect(blank.body.error.fieldErrors.name).toEqual(["Dê um nome ao projeto."]);
+      await dono
+        .patch(`/projects/${projectId}`)
+        .send({ description: "x".repeat(501) })
+        .expect(400);
+      await dono
+        .post("/projects")
+        .send({ name: "x".repeat(100), description: "x".repeat(500) })
+        .expect(201);
+    });
+
     it("contexto acima de 4.000 caracteres é recusado, no formato de erro que o front lê", async () => {
       const response = await dono
         .patch(`/projects/${projectId}`)

@@ -9,7 +9,9 @@ import {
   listProjectFiles,
   listProjectsForUser,
   PROJECT_CONTEXT_MAX_CHARS,
+  PROJECT_DESCRIPTION_MAX_CHARS,
   PROJECT_FILE_MAX_CHARS,
+  PROJECT_NAME_MAX_CHARS,
   ProjectFilesLimitError,
   saveProjectFile,
   updateProject,
@@ -27,8 +29,15 @@ projectsRouter.get("/", async (req: AuthenticatedRequest, res) => {
 });
 
 const projectInputSchema = z.object({
-  name: z.string().min(1),
-  description: z.string().nullish(),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Dê um nome ao projeto.")
+    .max(PROJECT_NAME_MAX_CHARS, `O nome pode ter até ${PROJECT_NAME_MAX_CHARS} caracteres.`),
+  description: z
+    .string()
+    .max(PROJECT_DESCRIPTION_MAX_CHARS, `A descrição pode ter até ${PROJECT_DESCRIPTION_MAX_CHARS} caracteres.`)
+    .nullish(),
   context: z
     .string()
     .max(

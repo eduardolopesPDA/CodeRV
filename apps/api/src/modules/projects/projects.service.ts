@@ -9,6 +9,10 @@ export interface ProjectInput {
 // Limites dos arquivos-chave (docs/specs/coderv-com-claude.md, §7.1): tudo vai no prompt de
 // cada análise do projeto, então o total fica bem abaixo do teto de tokens.
 export const PROJECT_CONTEXT_MAX_CHARS = 4_000;
+// Nome e descrição aparecem em listas e no cabeçalho; sem teto, um cadastro qualquer gravava
+// até 1 MB (o limite do corpo) em cada campo.
+export const PROJECT_NAME_MAX_CHARS = 100;
+export const PROJECT_DESCRIPTION_MAX_CHARS = 500;
 export const PROJECT_FILE_MAX_CHARS = 15_000;
 const PROJECT_FILES_MAX_COUNT = 5;
 const PROJECT_FILES_MAX_TOTAL_CHARS = 40_000;
