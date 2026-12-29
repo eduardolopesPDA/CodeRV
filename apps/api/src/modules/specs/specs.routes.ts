@@ -10,18 +10,22 @@ import {
   InvalidSpecItemsError,
   listAnalysisSpecs,
   listProjectSpecs,
+  renameUserSpec,
   SpecLimitError,
   SPEC_TITLE_MAX_CHARS,
 } from "./specs.service";
 
 const positions = z.array(z.number().int().min(0)).max(100).default([]);
 
+const titleSchema = z
+  .string()
+  .trim()
+  .max(SPEC_TITLE_MAX_CHARS, `O título pode ter até ${SPEC_TITLE_MAX_CHARS} caracteres.`);
+
+const renameSpecSchema = z.object({ title: titleSchema.min(1, "Dê um título à spec.") });
+
 const createSpecSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .max(SPEC_TITLE_MAX_CHARS, `O título pode ter até ${SPEC_TITLE_MAX_CHARS} caracteres.`)
-    .optional(),
+  title: titleSchema.optional(),
   findingIds: z.array(z.string()).max(500).default([]),
   shortenings: positions,
   nextSteps: positions,
@@ -64,6 +68,15 @@ specsRouter.use(requireAuth);
 
 specsRouter.get("/:id", async (req: AuthenticatedRequest, res) => {
   const spec = await getUserSpec(req.params.id, req.userId!);
+  if (!spec) return res.status(404).json({ error: "NOT_FOUND" });
+  res.json(spec);
+});
+
+specsRouter.patch("/:id", async (req: AuthenticatedRequest, res) => {
+  const input = parseBody(renameSpecSchema, req.body, res);
+  if (!input) return;
+
+  const spec = await renameUserSpec(req.params.id, req.userId!, input.title);
   if (!spec) return res.status(404).json({ error: "NOT_FOUND" });
   res.json(spec);
 });

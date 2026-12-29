@@ -60,7 +60,7 @@ const dateFormat = new Intl.DateTimeFormat("pt-BR", {
 });
 
 // Texto livre (IA, linter, nome do projeto) nunca abre linha nova dentro da spec.
-const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+export const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
 // Para o texto que começa um parágrafo: sem isto, "## Regras" viraria um título da spec.
 const paragraph = (text: string) => oneLine(text).replace(/^(?=#|>|<|```|~~~|[-*+=_]|\d+[.)])/, "\\");

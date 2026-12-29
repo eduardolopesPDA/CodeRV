@@ -14,5 +14,8 @@ export const specsApi = {
   get: (id: string, signal?: AbortSignal) =>
     apiFetch<Spec>(`/specs/${id}`, { signal }),
 
+  rename: (id: string, title: string) =>
+    apiFetch<Spec>(`/specs/${id}`, { method: "PATCH", body: { title } }),
+
   remove: (id: string) => apiFetch<void>(`/specs/${id}`, { method: "DELETE" }),
 };

@@ -1,6 +1,6 @@
 import type { Finding } from "@prisma/client";
 import { prisma } from "../../infra/prisma/client";
-import { buildSpec, type SpecNextStep, type SpecSelection, type SpecShortening } from "./build-spec";
+import { buildSpec, oneLine, type SpecNextStep, type SpecSelection, type SpecShortening } from "./build-spec";
 
 // Teto por revisão: sem isso, um usuário só encheria o banco repetindo o POST.
 export const MAX_SPECS_PER_ANALYSIS = 20;
@@ -89,6 +89,20 @@ export async function listProjectSpecs(projectId: string) {
 
 export async function getUserSpec(specId: string, userId: string) {
   return prisma.spec.findFirst({ where: { id: specId, ...ownedBy(userId) } });
+}
+
+// Troca o título também no cabeçalho do texto, para a cópia e o download saírem com o nome novo.
+// O resto do texto continua a foto da geração. Devolve null para spec inexistente ou alheia.
+export async function renameUserSpec(specId: string, userId: string, newTitle: string) {
+  const spec = await getUserSpec(specId, userId);
+  if (!spec) return null;
+
+  const title = oneLine(newTitle);
+  const oldHeading = `# Spec: ${spec.title}`;
+  const content = spec.content.startsWith(oldHeading)
+    ? `# Spec: ${title}${spec.content.slice(oldHeading.length)}`
+    : spec.content;
+  return prisma.spec.update({ where: { id: spec.id }, data: { title, content } });
 }
 
 export async function deleteUserSpec(specId: string, userId: string): Promise<boolean> {

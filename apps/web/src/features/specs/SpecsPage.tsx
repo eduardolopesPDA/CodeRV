@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Eye, FileText, Search, Trash2 } from "lucide-react";
+import { Download, Eye, FileText, Pencil, Search, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
@@ -15,6 +15,7 @@ import type { ProjectSpec, Spec } from "@/lib/api/types";
 import { formatDate, formatDateTime, plural } from "@/lib/format";
 import { queryKeys } from "@/lib/query/keys";
 import { downloadMarkdown, matchesTitle, specDownloadName } from "@/lib/spec";
+import { RenameSpecDialog } from "./RenameSpecDialog";
 import { SpecDialog } from "./SpecDialog";
 
 export function SpecsPage() {
@@ -27,6 +28,8 @@ export function SpecsPage() {
     fileName: string;
   } | null>(null);
   const [toRemove, setToRemove] = useState<ProjectSpec | null>(null);
+
+  const [toRename, setToRename] = useState<ProjectSpec | null>(null);
 
   const specsQuery = useQuery({
     queryKey: queryKeys.specs(project.id),
@@ -56,6 +59,22 @@ export function SpecsPage() {
     },
     onError: (error) =>
       toast.error("Não foi possível abrir a spec", getApiErrorMessage(error)),
+  });
+
+  const renameMutation = useMutation({
+    mutationFn: ({ id, title }: { id: string; title: string }) =>
+      specsApi.rename(id, title),
+    onSuccess: (spec) => {
+      // O texto em cache tem o título antigo no cabeçalho.
+      queryClient.setQueryData(queryKeys.spec(spec.id), spec);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.specs(project.id),
+      });
+      setToRename(null);
+      toast.success("Título atualizado", spec.title);
+    },
+    onError: (error) =>
+      toast.error("Não foi possível renomear", getApiErrorMessage(error)),
   });
 
   const deleteMutation = useMutation({
@@ -145,9 +164,20 @@ export function SpecsPage() {
               className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-line bg-surface px-4 py-3"
             >
               <div className="min-w-0 flex-1 basis-64">
-                <h2 className="break-words text-[13px] font-semibold text-ink">
-                  {spec.title}
-                </h2>
+                <div className="flex items-start gap-1.5">
+                  <h2 className="min-w-0 break-words text-[13px] font-semibold text-ink">
+                    {spec.title}
+                  </h2>
+                  <button
+                    type="button"
+                    aria-label={`Editar título de ${spec.title}`}
+                    title="Editar título"
+                    onClick={() => setToRename(spec)}
+                    className="-my-0.5 shrink-0 rounded-full p-1 text-subtle transition-colors hover:bg-raised hover:text-ink"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                </div>
                 <p className="mt-0.5 text-[11px] text-subtle">
                   <span title={formatDateTime(spec.createdAt)}>
                     Gerada em {formatDate(spec.createdAt)}
@@ -205,6 +235,15 @@ export function SpecsPage() {
         fileName={viewing?.fileName ?? ""}
         onClose={() => setViewing(null)}
       />
+      {toRename ? (
+        <RenameSpecDialog
+          key={toRename.id}
+          currentTitle={toRename.title}
+          saving={renameMutation.isPending}
+          onClose={() => setToRename(null)}
+          onSave={(title) => renameMutation.mutate({ id: toRename.id, title })}
+        />
+      ) : null}
       <ConfirmDialog
         open={toRemove !== null}
         title="Excluir spec?"

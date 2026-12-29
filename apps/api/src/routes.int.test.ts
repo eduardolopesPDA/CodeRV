@@ -194,6 +194,21 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
       }
     );
 
+    it("renomeia no título e no cabeçalho do texto, sem mudar o resto", async () => {
+      const before = (await dono.get(`/specs/${specId}`).expect(200)).body;
+      const renamed = (await dono.patch(`/specs/${specId}`).send({ title: " Novo nome " }).expect(200)).body;
+      expect(renamed.title).toBe("Novo nome");
+      expect(renamed.content.split("\n")[0]).toBe("# Spec: Novo nome — Projeto do dono");
+      expect(renamed.content.split("\n").slice(1)).toEqual(before.content.split("\n").slice(1));
+      await dono.patch(`/specs/${specId}`).send({ title: "   " }).expect(400);
+      await dono
+        .patch(`/specs/${specId}`)
+        .send({ title: "a".repeat(101) })
+        .expect(400);
+      await outro.patch(`/specs/${specId}`).send({ title: "invasão" }).expect(404);
+      expect((await dono.get(`/specs/${specId}`).expect(200)).body.title).toBe("Novo nome");
+    });
+
     it("outro usuário recebe 404 em todas as rotas de spec", async () => {
       await outro
         .post(`/analyses/${findingAnalysisId}/specs`)

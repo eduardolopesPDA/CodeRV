@@ -57,6 +57,7 @@ Todas as rotas exigem sessão e filtram pelo dono **na própria consulta** (`ana
 | `GET /analyses/:id/specs` | Specs da revisão, da mais nova para a mais antiga, com `content` |
 | `GET /projects/:id/specs` | Specs do projeto inteiro (aba "Specs"), sem `content`, com `analysisId` e a data da revisão de origem |
 | `GET /specs/:id` | Uma spec com `content` |
+| `PATCH /specs/:id` | Corpo `{ title }` (1 a 100 caracteres). Muda o título e o cabeçalho do texto; o resto continua a foto da geração |
 | `DELETE /specs/:id` | Exclui; 204 |
 
 - `GET /projects/:id/analyses` passa a devolver `specCount` em cada revisão (selo na lista do Histórico).
@@ -283,7 +284,7 @@ Nenhum ponto em aberto no `buildSpec`.
 - **Resultados da revisão** (aba Revisão e revisão aberta no Histórico): botão **"Montar spec"** no topo. Ligado, cada achado, encurtação e próximo passo ganha uma caixa de seleção com nome acessível ("Incluir na spec: achado da linha 9"). Atalhos: "Marcar Alta e Média" e "Limpar". Uma barra fixa embaixo anuncia a contagem (`aria-live`) e tem **"Gerar spec"**, que salva e abre o diálogo da spec.
 - **Diálogo da spec**: prévia do markdown (texto em bloco, sem renderizar), **Copiar** e **Baixar .md** (nome `spec-<projeto>-<data>.md`).
 - **Revisão no Histórico**: seção **"Specs geradas"** com data e número de tarefas; cada uma com Ver, Baixar e Excluir (com confirmação). A lista do Histórico mostra o selo "2 specs".
-- **Aba "Specs" do projeto** (`/projects/:id/specs`): todas as specs do projeto, com busca pelo título (sem diferenciar acentos nem maiúsculas), link para a revisão de origem, Ver, Baixar e Excluir.
+- **Aba "Specs" do projeto** (`/projects/:id/specs`): todas as specs do projeto, com busca pelo título (sem diferenciar acentos nem maiúsculas), link para a revisão de origem, Editar título (lápis), Ver, Baixar e Excluir.
 
 ## 8. Testes
 
