@@ -33,6 +33,7 @@
   },
   "overrides": {
     "dompurify": "^3.5.1",
-    "effect": "^3.22.6"
+    "effect": "^3.22.6",
+    "mysql2": "^3.27.0"
   }
 }
