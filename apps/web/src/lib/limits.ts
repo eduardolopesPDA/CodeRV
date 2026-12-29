@@ -6,6 +6,7 @@ export const MAX_CODE_LENGTH = 50_000;
 
 export const PROJECT_NAME_MAX_CHARS = 100;
 export const PROJECT_DESCRIPTION_MAX_CHARS = 500;
+export const SPEC_TITLE_MAX_CHARS = 100;
 export const AI_CALLS_PER_WINDOW = 15;
 export const AI_WINDOW_MINUTES = 15;
 

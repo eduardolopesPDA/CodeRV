@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Copy, Scissors } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Surface } from "@/components/ui/Surface";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -27,9 +28,11 @@ function diffHeight(shortening: Shortening): number {
 export function ShorteningsSection({
   shortenings,
   language,
+  selection,
 }: {
   shortenings: Shortening[] | null | undefined;
   language: string;
+  selection?: { selected: number[]; onToggle: (index: number) => void };
 }) {
   if (!shortenings) return null;
 
@@ -59,11 +62,17 @@ export function ShorteningsSection({
         </p>
       ) : (
         <ul className="space-y-3">
-          {shortenings.map((shortening) => (
+          {shortenings.map((shortening, index) => (
             <ShorteningCard
               key={`${shortening.lineStart}-${shortening.title}`}
               shortening={shortening}
               language={language}
+              selection={
+                selection && {
+                  checked: selection.selected.includes(index),
+                  onToggle: () => selection.onToggle(index),
+                }
+              }
             />
           ))}
         </ul>
@@ -75,9 +84,11 @@ export function ShorteningsSection({
 function ShorteningCard({
   shortening,
   language,
+  selection,
 }: {
   shortening: Shortening;
   language: string;
+  selection?: { checked: boolean; onToggle: () => void };
 }) {
   const toast = useToast();
   const lines =
@@ -103,6 +114,15 @@ function ShorteningCard({
   return (
     <li>
       <Surface className="space-y-3 p-4">
+        {selection ? (
+          <Checkbox
+            className="-ml-2"
+            label="Incluir na spec"
+            aria-label={`Incluir na spec: encurtação ${shortening.title}`}
+            checked={selection.checked}
+            onChange={selection.onToggle}
+          />
+        ) : null}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-[14px] font-semibold text-ink">

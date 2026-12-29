@@ -161,13 +161,14 @@ export async function listProjectAnalyses(projectId: string) {
       durationMs: true,
       aiUsage: true,
       findings: { select: { severity: true } },
+      _count: { select: { specs: true } },
     },
   });
 
-  return analyses.map(({ findings, ...analysis }) => {
+  return analyses.map(({ findings, _count, ...analysis }) => {
     const severityCounts = { ALTA: 0, MEDIA: 0, BAIXA: 0 };
     for (const finding of findings) severityCounts[finding.severity] += 1;
-    return { ...analysis, severityCounts };
+    return { ...analysis, severityCounts, specCount: _count.specs };
   });
 }
 

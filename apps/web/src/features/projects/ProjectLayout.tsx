@@ -22,6 +22,7 @@ export interface ProjectOutletContext {
 const TABS = [
   { to: "revisao", label: "Revisão" },
   { to: "historico", label: "Histórico" },
+  { to: "specs", label: "Specs" },
   { to: "contexto", label: "Contexto" },
 ];
 
