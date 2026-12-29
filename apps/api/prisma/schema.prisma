@@ -75,7 +75,22 @@ model Analysis {
   nextSteps   Json?
   project     Project   @relation(fields: [projectId], references: [id])
   findings    Finding[]
+  specs       Spec[]
   createdAt   DateTime  @default(now())
+}
+
+// Spec gerada a partir de itens de uma revisão (docs/specs/specs-a-partir-dos-achados.md): guarda o
+// texto pronto, então mudar o modelo de texto depois não altera specs antigas.
+model Spec {
+  id         String   @id @default(uuid())
+  analysisId String
+  title      String
+  content    String
+  itemCount  Int
+  analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([analysisId])
 }
 
 model Finding {
