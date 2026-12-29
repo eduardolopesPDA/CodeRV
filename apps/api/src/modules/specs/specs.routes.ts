@@ -11,11 +11,17 @@ import {
   listAnalysisSpecs,
   listProjectSpecs,
   SpecLimitError,
+  SPEC_TITLE_MAX_CHARS,
 } from "./specs.service";
 
 const positions = z.array(z.number().int().min(0)).max(100).default([]);
 
 const createSpecSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .max(SPEC_TITLE_MAX_CHARS, `O título pode ter até ${SPEC_TITLE_MAX_CHARS} caracteres.`)
+    .optional(),
   findingIds: z.array(z.string()).max(500).default([]),
   shortenings: positions,
   nextSteps: positions,
@@ -34,8 +40,9 @@ analysisSpecsRouter.post("/", async (req: AuthenticatedRequest, res) => {
   const input = parseBody(createSpecSchema, req.body, res);
   if (!input) return;
 
+  const { title, ...selection } = input;
   try {
-    const spec = await createSpec(req.params.analysisId, req.userId!, input);
+    const spec = await createSpec(req.params.analysisId, req.userId!, selection, title);
     if (!spec) return res.status(404).json({ error: "NOT_FOUND" });
     res.status(201).json(spec);
   } catch (err) {

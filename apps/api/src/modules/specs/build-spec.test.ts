@@ -164,6 +164,13 @@ describe("buildSpec", () => {
     expect(spec.content).not.toContain("x".repeat(501));
   });
 
+  it("usa o título escolhido, numa linha só; em branco volta ao automático", () => {
+    const named = buildSpec({ ...input(), title: "  Corrigir\n## login  " });
+    expect(named.title).toBe("Corrigir ## login");
+    expect(named.content).toContain("# Spec: Corrigir ## login — Loja\n");
+    expect(buildSpec({ ...input(), title: "   " }).title).toBe("1 tarefa da revisão de 14/12/2026");
+  });
+
   it("usa a data de São Paulo, não a do servidor", () => {
     expect(buildSpec(input({ createdAt: new Date("2026-12-15T02:30:00Z") })).title).toContain("14/12/2026");
   });

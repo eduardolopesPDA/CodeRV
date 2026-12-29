@@ -4,6 +4,7 @@ import { buildSpec, type SpecNextStep, type SpecSelection, type SpecShortening }
 
 // Teto por revisão: sem isso, um usuário só encheria o banco repetindo o POST.
 export const MAX_SPECS_PER_ANALYSIS = 20;
+export const SPEC_TITLE_MAX_CHARS = 100;
 
 export class InvalidSpecItemsError extends Error {}
 export class SpecLimitError extends Error {}
@@ -30,7 +31,7 @@ function resolveSelection(
 }
 
 // Devolve null para revisão inexistente ou de outro usuário (a rota responde 404 nos dois casos).
-export async function createSpec(analysisId: string, userId: string, selection: SpecSelection) {
+export async function createSpec(analysisId: string, userId: string, selection: SpecSelection, title?: string) {
   return prisma.$transaction(async (tx) => {
     const analysis = await tx.analysis.findFirst({
       where: { id: analysisId, project: { userId } },
@@ -47,6 +48,7 @@ export async function createSpec(analysisId: string, userId: string, selection: 
       analysis: data,
       project: analysis.project,
       selection: resolveSelection(selection, data),
+      title,
     });
 
     // Trava a linha da revisão até o fim da transação: sem isso, gravações simultâneas passavam do teto.

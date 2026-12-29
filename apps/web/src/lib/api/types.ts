@@ -114,6 +114,11 @@ export interface SpecSelection {
   nextSteps: number[];
 }
 
+export interface CreateSpecInput extends SpecSelection {
+  /** Opcional: sem ele, a API usa um título automático. */
+  title?: string;
+}
+
 export interface Spec {
   id: string;
   analysisId: string;

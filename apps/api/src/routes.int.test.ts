@@ -161,6 +161,21 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
       expect((await dono.get(`/specs/${specId}`).expect(200)).body.content).toBe(created.body.content);
     });
 
+    it("guarda o título escolhido e recusa acima de 100 caracteres", async () => {
+      const url = `/analyses/${findingAnalysisId}/specs`;
+      const named = await dono
+        .post(url)
+        .send({ nextSteps: [0], title: " Ajustes do login " })
+        .expect(201);
+      expect(named.body.title).toBe("Ajustes do login");
+      const tooLong = await dono
+        .post(url)
+        .send({ nextSteps: [0], title: "a".repeat(101) })
+        .expect(400);
+      expect(tooLong.body.error.fieldErrors.title).toHaveLength(1);
+      await dono.delete(`/specs/${named.body.id}`).expect(204);
+    });
+
     it("lista na revisão, no projeto (sem o texto) e conta no histórico", async () => {
       expect((await dono.get(`/analyses/${findingAnalysisId}/specs`).expect(200)).body).toHaveLength(1);
       const inProject = (await dono.get(`/projects/${projectId}/specs`).expect(200)).body;

@@ -47,13 +47,18 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
   const toast = useToast();
   const specMode = useSpecSelection(analysis.findings);
   const [spec, setSpec] = useState<Spec | null>(null);
+  const [specTitle, setSpecTitle] = useState("");
   const hasSpecItems =
     analysis.findings.length > 0 ||
     Boolean(analysis.shortenings?.length) ||
     Boolean(analysis.nextSteps?.length);
 
   const specMutation = useMutation({
-    mutationFn: () => specsApi.create(analysis.id, specMode.selection),
+    mutationFn: () =>
+      specsApi.create(analysis.id, {
+        ...specMode.selection,
+        title: specTitle.trim() || undefined,
+      }),
     onSuccess: (created) => {
       setSpec(created);
       // O histórico mostra quantas specs cada revisão tem.
@@ -287,6 +292,8 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
       {specMode.active ? (
         <SpecBar
           count={specMode.count}
+          title={specTitle}
+          onTitleChange={setSpecTitle}
           loading={specMutation.isPending}
           onSelectHighAndMedium={specMode.selectHighAndMedium}
           onClear={specMode.clear}
@@ -296,7 +303,11 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
 
       <SpecDialog
         spec={spec}
-        fileName={specFileName(project.name, analysis.createdAt)}
+        // Com título próprio, o arquivo baixado leva o título; sem ele, o nome do projeto.
+        fileName={specFileName(
+          specTitle.trim() || project.name,
+          analysis.createdAt,
+        )}
         onClose={() => setSpec(null)}
       />
     </div>

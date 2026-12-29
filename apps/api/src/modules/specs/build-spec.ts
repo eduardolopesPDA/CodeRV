@@ -44,6 +44,8 @@ export interface BuildSpecInput {
   };
   project: { name: string; description: string | null };
   selection: SpecSelection;
+  // Título escolhido pelo usuário; vazio ou ausente usa o automático.
+  title?: string;
 }
 
 const CONTEXT_LINES = 2;
@@ -151,7 +153,7 @@ function nextStepTask(number: number, step: SpecNextStep): string {
   ].join("\n\n");
 }
 
-export function buildSpec({ analysis, project, selection }: BuildSpecInput): {
+export function buildSpec({ analysis, project, selection, title: customTitle }: BuildSpecInput): {
   title: string;
   content: string;
   itemCount: number;
@@ -180,7 +182,7 @@ export function buildSpec({ analysis, project, selection }: BuildSpecInput): {
   ];
 
   const date = dateFormat.format(analysis.createdAt);
-  const title = `${number} ${number === 1 ? "tarefa" : "tarefas"} da revisão de ${date}`;
+  const title = oneLine(customTitle ?? "") || `${number} ${number === 1 ? "tarefa" : "tarefas"} da revisão de ${date}`;
   const languageName = LANGUAGE_LABELS[language] ?? language;
   const name = oneLine(project.name);
   const description = oneLine(project.description ?? "");

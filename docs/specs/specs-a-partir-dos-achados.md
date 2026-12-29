@@ -53,7 +53,7 @@ Todas as rotas exigem sessão e filtram pelo dono **na própria consulta** (`ana
 
 | Rota | O quê |
 |---|---|
-| `POST /analyses/:id/specs` | Corpo `{ findingIds: string[], shortenings: number[], nextSteps: number[] }` (posições nas listas salvas). Pelo menos 1 item. Item que não existe naquela revisão → 400 `INVALID_SPEC_ITEMS`. Monta, salva e responde 201 com a spec |
+| `POST /analyses/:id/specs` | Corpo `{ findingIds: string[], shortenings: number[], nextSteps: number[], title?: string }` (posições nas listas salvas; título de até 100 caracteres). Pelo menos 1 item. Item que não existe naquela revisão → 400 `INVALID_SPEC_ITEMS`. Monta, salva e responde 201 com a spec |
 | `GET /analyses/:id/specs` | Specs da revisão, da mais nova para a mais antiga, com `content` |
 | `GET /projects/:id/specs` | Specs do projeto inteiro (aba "Specs"), sem `content`, com `analysisId` e a data da revisão de origem |
 | `GET /specs/:id` | Uma spec com `content` |
@@ -69,7 +69,7 @@ A montagem fica numa função pura, `buildSpec(analysis, project, selection)`, e
 
 **Ordem das tarefas**: achados por severidade (Alta, Média, Baixa) e depois por linha; depois encurtações, por linha; depois próximos passos, na ordem da IA (que já é a prioridade).
 
-**Título**: `<n> tarefas da revisão de <data>` (singular quando for 1).
+**Título**: o que o usuário digitar ao gerar (opcional, até 100 caracteres, numa linha só), para achar a spec depois. Sem título: `<n> tarefas da revisão de <data>` (singular quando for 1).
 
 ```md
 # Spec: <n> tarefas da revisão de 14/12/2026 — <projeto>
