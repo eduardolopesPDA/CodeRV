@@ -1,6 +1,6 @@
 # Spec: gerar specs a partir dos achados
 
-Status: desenho e análise em andamento (2026-12-14). **A implementação está adiada** por decisão do dono: este documento é só a spec; nada de modelo, migração, rota ou tela até ele pedir.
+Status: implementação iniciada em 2026-12-29, a pedido do dono (desenho e análise de 2026-12-14). Primeiro o banco, o `buildSpec`, a API e a geração na tela da revisão; depois a seção no Histórico e a aba "Specs".
 
 ## 1. Por quê
 
@@ -98,9 +98,9 @@ A montagem fica numa função pura, `buildSpec(analysis, project, selection)`, e
 <bloco de código com o snippet ou a linha>
 **Mudança esperada:** <sugestão; sem sugestão: "O revisor não sugeriu correção: proponha uma antes de aplicar.">
 **Critérios de aceite:**
-- [ ] O problema descrito não ocorre mais, nem em outro ponto do código.
-- [ ] Um teste cobre o caso e falharia com o código antigo.   ← só em bugs e segurança
-- [ ] Nenhum outro comportamento muda.
+- [ ] O problema descrito não ocorre mais.
+- [ ] Um teste cobre o caso e falharia com o código antigo.   ← varia por categoria, ver §6.2
+- [ ] Os testes do projeto passam.
 
 ### 2. Encurtação · linhas 54–60 · Usar reduce em totalDoPedido
 <explicação>
@@ -108,12 +108,12 @@ A montagem fica numa função pura, `buildSpec(analysis, project, selection)`, e
 **Critérios de aceite:**
 - [ ] O trecho fica como o "Depois", ou equivalente.
 - [ ] O comportamento é o mesmo, inclusive nos casos de borda.
-- [ ] Os testes passam.
+- [ ] Os testes do projeto passam.
 
 ### 3. Próximo passo · funcionalidade · esforço médio · <título>
 <justificativa>
 - Funcionalidade: "Antes de codar, proponha um plano curto e confirme com o usuário."
-- Melhoria: critérios "A melhoria está feita sem mudar o comportamento visível" e "Os testes passam".
+- Melhoria: critérios "A melhoria está feita sem mudar o comportamento visível" e "Os testes do projeto passam".
 ```
 
 Detalhes:
@@ -158,6 +158,8 @@ function buildSpec(input: {
 | Critérios por categoria | Nem toda categoria pede teste. | `bugs` e `seguranca`: "Um teste cobre o caso e falharia com o código antigo". `performance`: "O ganho é mensurável ou a complexidade cai, sem mudar o resultado". `legibilidade` e `boas_praticas`: "Nenhum comportamento muda". Todas: "O problema descrito não ocorre mais" e "Os testes do projeto passam". |
 | Encurtação sem "depois" válido | Não acontece: `shortenings.ts` já garante que o "antes" existe e que o "depois" é menor. | Nada a fazer; o `buildSpec` confia no que foi salvo. |
 | Tamanho | Código até 50 mil caracteres; encurtações e trechos são pedaços dele. | Uma spec fica bem abaixo de 200 KB; com o teto de 20 por revisão, o armazenamento é limitado. Sem limite extra. |
+| Linha muito longa | Código minificado põe milhares de caracteres numa linha, repetidos em cada achado. | Cortar a linha do trecho em 500 caracteres, com `…`. |
+| Texto que começa como markdown | A explicação e a justificativa abrem um parágrafo: um `##` no início viraria título. | Escapar o começo do parágrafo com `\`. |
 | Ordem estável | Dois achados com a mesma severidade e linha. | Desempate pela ordem salva (ordem do `findings` da revisão). |
 
 ### 6.3 Exemplo completo (saída esperada)
@@ -245,7 +247,7 @@ return itens.reduce((soma, item) => soma + item.preco, 0);
 
 **Critérios de aceite:**
 - [ ] O trecho fica como o "Depois", ou equivalente.
-- [ ] O comportamento é o mesmo, inclusive com a lista vazia e outros casos de borda.
+- [ ] O comportamento é o mesmo, inclusive nos casos de borda.
 - [ ] Os testes do projeto passam.
 
 ### 4. Próximo passo · funcionalidade · esforço médio · Cancelar pedido
