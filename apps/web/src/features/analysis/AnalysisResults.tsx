@@ -18,7 +18,7 @@ import { useSpecSelection } from "@/features/specs/useSpecSelection";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { specsApi } from "@/lib/api/specs";
 import { queryKeys } from "@/lib/query/keys";
-import { specFileName } from "@/lib/spec";
+import { specDownloadName } from "@/lib/spec";
 import { EmptyState } from "@/components/ui/States";
 import { FindingCard } from "@/components/findings/FindingCard";
 import { Legend } from "@/components/findings/Legend";
@@ -61,6 +61,9 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
       }),
     onSuccess: (created) => {
       setSpec(created);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.specs(analysis.projectId),
+      });
       // O histórico mostra quantas specs cada revisão tem.
       void queryClient.invalidateQueries({
         queryKey: queryKeys.analyses(analysis.projectId),
@@ -303,11 +306,11 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
 
       <SpecDialog
         spec={spec}
-        // Com título próprio, o arquivo baixado leva o título; sem ele, o nome do projeto.
-        fileName={specFileName(
-          specTitle.trim() || project.name,
-          analysis.createdAt,
-        )}
+        fileName={
+          spec
+            ? specDownloadName(spec.title, project.name, analysis.createdAt)
+            : ""
+        }
         onClose={() => setSpec(null)}
       />
     </div>

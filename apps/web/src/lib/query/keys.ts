@@ -5,5 +5,7 @@ export const queryKeys = {
   analyses: (projectId: string) => ["projects", projectId, "analyses"] as const,
   projectFiles: (projectId: string) =>
     ["projects", projectId, "files"] as const,
+  specs: (projectId: string) => ["projects", projectId, "specs"] as const,
+  spec: (specId: string) => ["specs", specId] as const,
   analysis: (analysisId: string) => ["analyses", analysisId] as const,
 };

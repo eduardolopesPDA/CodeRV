@@ -283,7 +283,7 @@ Nenhum ponto em aberto no `buildSpec`.
 - **Resultados da revisão** (aba Revisão e revisão aberta no Histórico): botão **"Montar spec"** no topo. Ligado, cada achado, encurtação e próximo passo ganha uma caixa de seleção com nome acessível ("Incluir na spec: achado da linha 9"). Atalhos: "Marcar Alta e Média" e "Limpar". Uma barra fixa embaixo anuncia a contagem (`aria-live`) e tem **"Gerar spec"**, que salva e abre o diálogo da spec.
 - **Diálogo da spec**: prévia do markdown (texto em bloco, sem renderizar), **Copiar** e **Baixar .md** (nome `spec-<projeto>-<data>.md`).
 - **Revisão no Histórico**: seção **"Specs geradas"** com data e número de tarefas; cada uma com Ver, Baixar e Excluir (com confirmação). A lista do Histórico mostra o selo "2 specs".
-- **Aba "Specs" do projeto** (`/projects/:id/specs`): todas as specs do projeto, com link para a revisão de origem, Ver, Baixar e Excluir.
+- **Aba "Specs" do projeto** (`/projects/:id/specs`): todas as specs do projeto, com busca pelo título (sem diferenciar acentos nem maiúsculas), link para a revisão de origem, Ver, Baixar e Excluir.
 
 ## 8. Testes
 

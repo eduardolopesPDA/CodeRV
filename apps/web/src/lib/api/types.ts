@@ -129,6 +129,16 @@ export interface Spec {
   createdAt: string;
 }
 
+/** Item da aba "Specs": sem o texto, com a data da revisão de origem. */
+export interface ProjectSpec {
+  id: string;
+  analysisId: string;
+  title: string;
+  itemCount: number;
+  createdAt: string;
+  analysisCreatedAt: string;
+}
+
 export interface CreateAnalysisInput {
   code: string;
   language: string;

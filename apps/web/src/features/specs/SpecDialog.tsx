@@ -2,6 +2,7 @@ import { Copy, Download } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
+import { downloadMarkdown } from "@/lib/spec";
 import type { Spec } from "@/lib/api/types";
 
 export function SpecDialog({
@@ -24,28 +25,20 @@ export function SpecDialog({
     }
   }
 
-  function download(content: string) {
-    const url = URL.createObjectURL(
-      new Blob([content], { type: "text/markdown;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
   return (
     <Dialog
       open={spec !== null}
       onClose={onClose}
       size="lg"
       title={spec?.title ?? "Spec"}
-      description="Salva nesta revisão. Entregue a um agente de código, como Claude Code, Cursor ou Copilot."
+      description="Salva no projeto. Entregue a um agente de código, como Claude Code, Cursor ou Copilot."
       footer={
         spec ? (
           <>
-            <Button variant="outline" onClick={() => download(spec.content)}>
+            <Button
+              variant="outline"
+              onClick={() => downloadMarkdown(fileName, spec.content)}
+            >
               <Download className="h-4 w-4" />
               Baixar .md
             </Button>

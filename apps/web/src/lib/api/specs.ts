@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { CreateSpecInput, Spec } from "./types";
+import type { CreateSpecInput, ProjectSpec, Spec } from "./types";
 
 export const specsApi = {
   create: (analysisId: string, input: CreateSpecInput) =>
@@ -7,4 +7,12 @@ export const specsApi = {
       method: "POST",
       body: input,
     }),
+
+  listByProject: (projectId: string, signal?: AbortSignal) =>
+    apiFetch<ProjectSpec[]>(`/projects/${projectId}/specs`, { signal }),
+
+  get: (id: string, signal?: AbortSignal) =>
+    apiFetch<Spec>(`/specs/${id}`, { signal }),
+
+  remove: (id: string) => apiFetch<void>(`/specs/${id}`, { method: "DELETE" }),
 };
