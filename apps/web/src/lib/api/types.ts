@@ -104,6 +104,24 @@ export interface AnalysisSummary {
   durationMs: number | null;
   aiUsage: AiUsage | null;
   severityCounts: Record<Severity, number>;
+  specCount: number;
+}
+
+/** Itens marcados para a spec; encurtações e próximos passos vão pela posição na lista salva. */
+export interface SpecSelection {
+  findingIds: string[];
+  shortenings: number[];
+  nextSteps: number[];
+}
+
+export interface Spec {
+  id: string;
+  analysisId: string;
+  title: string;
+  /** Markdown pronto, gravado na hora da geração. */
+  content: string;
+  itemCount: number;
+  createdAt: string;
 }
 
 export interface CreateAnalysisInput {

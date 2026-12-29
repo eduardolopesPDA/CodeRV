@@ -1,7 +1,24 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { CheckCircle2, Filter, Sparkles, Terminal } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  CheckCircle2,
+  FileText,
+  Filter,
+  Sparkles,
+  Terminal,
+} from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Surface } from "@/components/ui/Surface";
+import { Button } from "@/components/ui/Button";
+import { useToast } from "@/components/ui/Toast";
+import { useProject } from "@/features/projects/ProjectLayout";
+import { SpecBar } from "@/features/specs/SpecBar";
+import { SpecDialog } from "@/features/specs/SpecDialog";
+import { useSpecSelection } from "@/features/specs/useSpecSelection";
+import { getApiErrorMessage } from "@/lib/api/errors";
+import { specsApi } from "@/lib/api/specs";
+import { queryKeys } from "@/lib/query/keys";
+import { specFileName } from "@/lib/spec";
 import { EmptyState } from "@/components/ui/States";
 import { FindingCard } from "@/components/findings/FindingCard";
 import { Legend } from "@/components/findings/Legend";
@@ -16,7 +33,7 @@ import {
   SEVERITY_LABELS,
   SOURCE_LABELS,
 } from "@/lib/labels";
-import type { Analysis, FindingSource, Severity } from "@/lib/api/types";
+import type { Analysis, FindingSource, Severity, Spec } from "@/lib/api/types";
 import { SEVERITY_ORDER } from "@/lib/labels";
 
 const SOURCES: FindingSource[] = ["AI", "STATIC_ANALYSIS"];
@@ -24,6 +41,29 @@ const SOURCES: FindingSource[] = ["AI", "STATIC_ANALYSIS"];
 export function AnalysisResults({ analysis }: { analysis: Analysis }) {
   const [severities, setSeverities] = useState<Severity[]>([]);
   const [sources, setSources] = useState<FindingSource[]>([]);
+
+  const { project } = useProject();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const specMode = useSpecSelection(analysis.findings);
+  const [spec, setSpec] = useState<Spec | null>(null);
+  const hasSpecItems =
+    analysis.findings.length > 0 ||
+    Boolean(analysis.shortenings?.length) ||
+    Boolean(analysis.nextSteps?.length);
+
+  const specMutation = useMutation({
+    mutationFn: () => specsApi.create(analysis.id, specMode.selection),
+    onSuccess: (created) => {
+      setSpec(created);
+      // O histórico mostra quantas specs cada revisão tem.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.analyses(analysis.projectId),
+      });
+    },
+    onError: (error) =>
+      toast.error("Não foi possível gerar a spec", getApiErrorMessage(error)),
+  });
 
   const counts = useMemo(() => {
     const map: Record<Severity, number> = { ALTA: 0, MEDIA: 0, BAIXA: 0 };
@@ -77,6 +117,17 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            {hasSpecItems ? (
+              <Button
+                size="sm"
+                variant="outline"
+                aria-pressed={specMode.active}
+                onClick={specMode.toggleMode}
+              >
+                <FileText className="h-3.5 w-3.5" />
+                {specMode.active ? "Sair da seleção" : "Montar spec"}
+              </Button>
+            ) : null}
             {SEVERITY_ORDER.map((severity) => (
               <div
                 key={severity}
@@ -189,7 +240,20 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
       ) : (
         <ul className="space-y-3">
           {visible.map((finding) => (
-            <FindingCard key={finding.id} finding={finding} />
+            <FindingCard
+              key={finding.id}
+              finding={finding}
+              selection={
+                specMode.active
+                  ? {
+                      checked: specMode.selection.findingIds.includes(
+                        finding.id,
+                      ),
+                      onToggle: () => specMode.toggleFinding(finding.id),
+                    }
+                  : undefined
+              }
+            />
           ))}
         </ul>
       )}
@@ -197,11 +261,43 @@ export function AnalysisResults({ analysis }: { analysis: Analysis }) {
       <ShorteningsSection
         shortenings={analysis.shortenings}
         language={analysis.language}
+        selection={
+          specMode.active
+            ? {
+                selected: specMode.selection.shortenings,
+                onToggle: specMode.toggleShortening,
+              }
+            : undefined
+        }
       />
 
       <NextStepsSection
         nextSteps={analysis.nextSteps}
         projectId={analysis.projectId}
+        selection={
+          specMode.active
+            ? {
+                selected: specMode.selection.nextSteps,
+                onToggle: specMode.toggleNextStep,
+              }
+            : undefined
+        }
+      />
+
+      {specMode.active ? (
+        <SpecBar
+          count={specMode.count}
+          loading={specMutation.isPending}
+          onSelectHighAndMedium={specMode.selectHighAndMedium}
+          onClear={specMode.clear}
+          onGenerate={() => specMutation.mutate()}
+        />
+      ) : null}
+
+      <SpecDialog
+        spec={spec}
+        fileName={specFileName(project.name, analysis.createdAt)}
+        onClose={() => setSpec(null)}
       />
     </div>
   );

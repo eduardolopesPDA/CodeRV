@@ -1,11 +1,19 @@
 import { Lightbulb, Repeat } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Badge } from "@/components/ui/Badge";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { SeverityBadge, SourceBadge } from "@/components/findings/badges";
 import { CATEGORY_LABELS, SEVERITY_CLASSES } from "@/lib/labels";
 import type { AnalysisCategory, Finding } from "@/lib/api/types";
 
-export function FindingCard({ finding }: { finding: Finding }) {
+export function FindingCard({
+  finding,
+  selection,
+}: {
+  finding: Finding;
+  /** Presente só no modo "Montar spec". */
+  selection?: { checked: boolean; onToggle: () => void };
+}) {
   const categoryLabel =
     CATEGORY_LABELS[finding.category as AnalysisCategory] ?? finding.category;
 
@@ -18,6 +26,16 @@ export function FindingCard({ finding }: { finding: Finding }) {
         )}
         aria-hidden
       />
+
+      {selection ? (
+        <Checkbox
+          className="-ml-2 mb-2"
+          label="Incluir na spec"
+          aria-label={`Incluir na spec: ${categoryLabel}, ${finding.line !== null ? `linha ${finding.line}` : "arquivo todo"}`}
+          checked={selection.checked}
+          onChange={selection.onToggle}
+        />
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         <SeverityBadge severity={finding.severity} />

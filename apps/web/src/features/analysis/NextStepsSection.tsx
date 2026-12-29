@@ -1,6 +1,7 @@
 import { ListChecks } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Surface } from "@/components/ui/Surface";
 import { plural } from "@/lib/format";
 import { NEXT_STEP_EFFORT_LABELS } from "@/lib/labels";
@@ -15,9 +16,11 @@ const GROUPS: { kind: NextStepKind; title: string }[] = [
 export function NextStepsSection({
   nextSteps,
   projectId,
+  selection,
 }: {
   nextSteps: NextStep[] | null | undefined;
   projectId: string;
+  selection?: { selected: number[]; onToggle: (index: number) => void };
 }) {
   if (!nextSteps) return null;
 
@@ -57,6 +60,20 @@ export function NextStepsSection({
                   <li key={step.title} className="flex gap-3">
                     <span className="mono-chip h-fit">{index + 1}</span>
                     <div className="min-w-0 space-y-1">
+                      {selection ? (
+                        <Checkbox
+                          className="-ml-2"
+                          label="Incluir na spec"
+                          aria-label={`Incluir na spec: ${step.title}`}
+                          // A posição é a da lista salva, não a do grupo na tela.
+                          checked={selection.selected.includes(
+                            nextSteps.indexOf(step),
+                          )}
+                          onChange={() =>
+                            selection.onToggle(nextSteps.indexOf(step))
+                          }
+                        />
+                      ) : null}
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[14px] font-semibold text-ink">
                           {step.title}

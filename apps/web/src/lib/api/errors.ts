@@ -24,6 +24,9 @@ const CODE_MESSAGES: Record<string, string> = {
     "O CodeRV atingiu o limite de análises desta hora. Tente mais tarde.",
   TOO_MANY_AI_REQUESTS:
     "Você atingiu o limite de análises com IA neste período.",
+  INVALID_SPEC_ITEMS:
+    "Algum item marcado não existe mais nesta revisão. Recarregue a página.",
+  SPEC_LIMIT: "Esta revisão já atingiu o limite de 20 specs.",
   PAYLOAD_TOO_LARGE: "O conteúdo enviado é grande demais.",
   INVALID_JSON: "A requisição chegou corrompida. Tente novamente.",
   INTERNAL_SERVER_ERROR: "Algo deu errado do nosso lado. Tente novamente.",
