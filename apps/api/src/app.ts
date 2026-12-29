@@ -6,6 +6,7 @@ import express from "express";
 import { analysisRouter, projectAnalysesRouter } from "./modules/analysis/analysis.routes";
 import { authRouter } from "./modules/auth/auth.routes";
 import { projectsRouter } from "./modules/projects/projects.routes";
+import { analysisSpecsRouter, projectSpecsRouter, specsRouter } from "./modules/specs/specs.routes";
 import { parseAllowedOrigins } from "./infra/allowed-origins";
 import { errorHandler } from "./infra/error-handler";
 
@@ -43,6 +44,9 @@ app.get("/health", (_req, res) => {
 app.use("/auth", authRouter);
 app.use("/projects", projectsRouter);
 app.use("/projects/:projectId/analyses", projectAnalysesRouter);
+app.use("/projects/:projectId/specs", projectSpecsRouter);
+app.use("/analyses/:analysisId/specs", analysisSpecsRouter);
 app.use("/analyses", analysisRouter);
+app.use("/specs", specsRouter);
 
 app.use(errorHandler);

@@ -137,6 +137,74 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("rotas (integração)", () => {
     });
   });
 
+  describe("specs", () => {
+    let findingAnalysisId: string;
+    let specId: string;
+
+    beforeAll(async () => {
+      // Uma revisão com achado do linter (var), além das encurtações e próximos passos falsos da IA.
+      const body = { ...analysisBody, code: "var a = 1;\n", categories: ["boas_praticas"] };
+      findingAnalysisId = (await dono.post(`/projects/${projectId}/analyses`).send(body).expect(201)).body.id;
+    });
+
+    it("cria com os itens marcados e guarda o texto", async () => {
+      const analysis = (await dono.get(`/analyses/${findingAnalysisId}`).expect(200)).body;
+      const findingIds = [analysis.findings[0].id, analysis.findings[0].id];
+      const created = await dono
+        .post(`/analyses/${findingAnalysisId}/specs`)
+        .send({ findingIds, shortenings: [0], nextSteps: [1] })
+        .expect(201);
+      specId = created.body.id;
+      expect(created.body.itemCount).toBe(3);
+      expect(created.body.content).toContain("Paginação");
+      expect(created.body.content).not.toContain("Tratar erros");
+      expect((await dono.get(`/specs/${specId}`).expect(200)).body.content).toBe(created.body.content);
+    });
+
+    it("lista na revisão, no projeto (sem o texto) e conta no histórico", async () => {
+      expect((await dono.get(`/analyses/${findingAnalysisId}/specs`).expect(200)).body).toHaveLength(1);
+      const inProject = (await dono.get(`/projects/${projectId}/specs`).expect(200)).body;
+      expect(inProject).toHaveLength(1);
+      expect(inProject[0]).not.toHaveProperty("content");
+      expect(inProject[0].analysisId).toBe(findingAnalysisId);
+      const history = (await dono.get(`/projects/${projectId}/analyses`).expect(200)).body;
+      expect(history.find((item: { id: string }) => item.id === findingAnalysisId).specCount).toBe(1);
+    });
+
+    it.each([{}, { findingIds: ["nao-existe"] }, { shortenings: [9] }, { nextSteps: [2] }])(
+      "recusa a seleção %j",
+      async (body) => {
+        const response = await dono.post(`/analyses/${findingAnalysisId}/specs`).send(body).expect(400);
+        expect(response.body.error).toBe("INVALID_SPEC_ITEMS");
+      }
+    );
+
+    it("outro usuário recebe 404 em todas as rotas de spec", async () => {
+      await outro
+        .post(`/analyses/${findingAnalysisId}/specs`)
+        .send({ nextSteps: [0] })
+        .expect(404);
+      await outro.get(`/analyses/${findingAnalysisId}/specs`).expect(404);
+      await outro.get(`/projects/${projectId}/specs`).expect(404);
+      await outro.get(`/specs/${specId}`).expect(404);
+      await outro.delete(`/specs/${specId}`).expect(404);
+      await dono.get(`/specs/${specId}`).expect(200);
+    });
+
+    it("gravações simultâneas não passam de 20 por revisão", async () => {
+      const responses = await Promise.all(
+        Array.from({ length: 25 }, () => dono.post(`/analyses/${findingAnalysisId}/specs`).send({ nextSteps: [0] }))
+      );
+      expect(responses.filter((response) => response.status === 201)).toHaveLength(19);
+      expect(responses.filter((response) => response.body.error === "SPEC_LIMIT")).toHaveLength(6);
+    });
+
+    it("o dono exclui", async () => {
+      await dono.delete(`/specs/${specId}`).expect(204);
+      await dono.get(`/specs/${specId}`).expect(404);
+    });
+  });
+
   describe("limites do contexto e dos arquivos-chave", () => {
     it("nome acima de 100, nome em branco e descrição acima de 500 caracteres são recusados", async () => {
       const longName = await dono
